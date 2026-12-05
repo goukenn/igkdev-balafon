@@ -22,6 +22,8 @@ require_once IGK_LIB_CLASSES_DIR.'/System/Security/Authentications/Traits/UserCo
 class IGKEvents extends IGKObject
 {
     use UserCommunityAuthenticationTrait;
+
+    const FILTER_SCHEME = 'sys-filter:/';
     /**
     * Constant: on before exit.
     * @var mixed

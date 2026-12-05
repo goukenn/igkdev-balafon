@@ -39,9 +39,11 @@ class LoginServiceEvents
      * @param string $uri 
      * @return void 
      */
-    public static function StoreRedirect(string $uri)
+    public static function StoreRedirect(string $uri, ?BaseController $source=null)
     {
-        igk_app()->session->{self::class . '_community_redirect'} = $uri;
+        $s = igk_app()->session;
+        $s->{self::class . '_community_redirect'} = $uri;
+        $s->{self::class . '_community_source_ctrl'} = ($source ?? igk_current_ctrl())->getName();
     }
     /**
      * 

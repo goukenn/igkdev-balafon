@@ -38,6 +38,7 @@ use IGK\System\ViewDataArgs;
 use IGK\System\ViewEnvironmentArgs;
 use IGK\System\WinUI\IViewLayoutLoader;
 use IGK\Constants;
+use IGK\Core\Http\QueryArgs;
 use IGK\IDataController;
 use IGK\System\EntryClassResolution;
 use IGK\System\IInjectedArgHost;
@@ -564,7 +565,7 @@ abstract class BaseController extends RootControllerBase implements IDataControl
                 if ($handle_response && igk_sys_support_trait($i, ApiActionTrait::class)) {
                     igk_exit();
                 }
-                if ($i && ($redirect = $i->redirect ?? igk_getr('redirect'))) {
+                if ($i && ($redirect = $i->redirect ?? igk_getr(QueryArgs::REDIRECT))) {
                     igk_navto($redirect);
                 }
                 $action = $i;

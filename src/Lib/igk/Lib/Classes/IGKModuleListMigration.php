@@ -125,7 +125,7 @@ final class IGKModuleListMigration extends BaseController implements
     /**
     * auto generate doc.
     * @param string $table
-    * @return void
+    * @return mixed
     */
     protected function getControllerFromTableInfo(string $table)
     {
@@ -146,9 +146,10 @@ final class IGKModuleListMigration extends BaseController implements
      */
     public function db_add_column(string $table, $columnInfo, ?string $after = null)
     {
-        if ($ctrl = $this->getControllerFromTableInfo($table)) {
-            $ctrl->db_add_column($table, $columnInfo, $after);
-        };
+        return self::__callStatic(__FUNCTION__,  func_get_args()); // self::db_add_column
+        // if ($ctrl = $this->getControllerFromTableInfo($table)) {
+        //     $ctrl->db_add_column($table, $columnInfo, $after);
+        // }
     }
     /**
      * Db rm column.
@@ -157,9 +158,10 @@ final class IGKModuleListMigration extends BaseController implements
      */
     public function db_rm_column(string $table, $columnInfo)
     {
-        if ($ctrl = $this->getControllerFromTableInfo($table)) {
-            $ctrl->db_rm_column($table, $columnInfo);
-        };
+        return self::__callStatic(__FUNCTION__,  func_get_args());
+        // if ($ctrl = $this->getControllerFromTableInfo($table)) {
+        //     $ctrl->db_rm_column($table, $columnInfo);
+        // };
     }
     /**
      * migrate loaded list

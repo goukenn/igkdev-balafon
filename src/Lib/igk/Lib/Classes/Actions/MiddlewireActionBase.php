@@ -52,7 +52,7 @@ abstract class MiddlewireActionBase extends ActionBase implements IActionMiddleW
      * redirection uri
      * @var mixed
      */
-    protected $redirect;
+    var $redirect;
     /**
      * array of this middle wire auths
      * @var mixed

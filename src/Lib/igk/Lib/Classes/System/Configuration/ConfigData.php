@@ -4,10 +4,14 @@
 // @date: 20220803 13:48:57
 // @desc: 
 namespace IGK\System\Configuration;
+
 use Exception;
 use IGK\Resources\R;
+use IGK\System\Console\Logger;
 use IGK\System\IO\FileWriter;
+use IGK\System\IO\Path;
 use IGKCSVDataAdapter;
+use IGKEvents;
 use IGKException;
 use function igk_resources_gets as __;
 
@@ -25,7 +29,12 @@ use function igk_resources_gets as __;
  */
 class ConfigData implements ISysConfigurationData
 {
+    const ModuleConfigFile = 'app.configs.php';
     const CSS_default_theme_selector_format = 'css.default_theme_selector_format';
+    /**
+     * filter to get all settings
+     */
+    const FILTER_ALL_SETTINGS = IGKEvents::FILTER_SCHEME .'/config-data/allsettings';
     /**
      * configuration controller
      * @var mixed
@@ -47,12 +56,12 @@ class ConfigData implements ISysConfigurationData
      */
     private $m_extra;
     /**
-    * auto generate doc.
-    * @param mixed $conffile
-    * @param mixed $configCtrl
-    * @param mixed $entries
-    * @param ?array $extra
-    */    public function __construct($conffile, $configCtrl, $entries, ?array $extra = null)
+     * auto generate doc.
+     * @param mixed $conffile
+     * @param mixed $configCtrl
+     * @param mixed $entries
+     * @param ?array $extra
+     */    public function __construct($conffile, $configCtrl, $entries, ?array $extra = null)
     {
         $this->m_confile = $conffile;
         $this->m_configCtrl = $configCtrl;
@@ -71,9 +80,9 @@ class ConfigData implements ISysConfigurationData
         return array_merge($f, $extras);
     }
     /**
-    * auto generate doc.
-    * @param mixed $key
-    */
+     * auto generate doc.
+     * @param mixed $key
+     */
     public function __get($key)
     {
         if ($this->m_extra) {
@@ -88,23 +97,24 @@ class ConfigData implements ISysConfigurationData
      * @param mixed $key
      */
     /**
-    * auto generate doc.
-    * @param mixed $n
-    * @return bool
-    */
-    public function __isset($n){ 
-        if ($this->m_extra) {        
-            if (key_exists($n, $this->m_extra)){
+     * auto generate doc.
+     * @param mixed $n
+     * @return bool
+     */
+    public function __isset($n)
+    {
+        if ($this->m_extra) {
+            if (key_exists($n, $this->m_extra)) {
                 return true;
             }
         }
         return isset($this->m_configEntries[$n]);
     }
     /**
-    * auto generate doc.
-    * @param mixed $key
-    * @param mixed $value
-    */
+     * auto generate doc.
+     * @param mixed $key
+     * @param mixed $value
+     */
     public function __set($key, $value)
     {
         if ($this->m_extra &&  key_exists($key, $this->m_extra)) {
@@ -130,10 +140,10 @@ class ConfigData implements ISysConfigurationData
         return "IGKConfigurationData [Count: " . count($this->m_configEntries) . "]";
     }
     /**
-    * auto generate doc.
-    * @param mixed $name
-    * @param mixed $default the default value is null
-    */
+     * auto generate doc.
+     * @param mixed $name
+     * @param mixed $default the default value is null
+     */
     public function getConfig($name, $default = null)
     {
         return igk_getv($this->m_configEntries, $name, $default);
@@ -154,7 +164,8 @@ class ConfigData implements ISysConfigurationData
      * @param mixed $xpath 
      * @return mixed 
      */
-    public function real($xpath){
+    public function real($xpath)
+    {
         return $this->{$xpath};
     }
     /**
@@ -174,21 +185,22 @@ class ConfigData implements ISysConfigurationData
         return $this->m_extra ? array_keys($this->m_extra) : null;
     }
     /**
-    * auto generate doc.
-    */    public function getEntries()
+     * auto generate doc.
+     */    public function getEntries()
     {
         return $this->m_configEntries;
     }
     /**
-    * auto generate doc.
-    */    public function getEntriesKeys()
+     * auto generate doc.
+     */    public function getEntriesKeys()
     {
         return array_keys($this->m_configEntries);
     }
     /**
-    * auto generate doc.
-    * @param mixed $force
-    */    public function saveData($force = false)
+     * auto generate doc.
+     * @param mixed $force
+     */
+    public function saveData($force = false)
     {
         if (!$force && defined("IGK_FRAMEWORK_ATOMIC")) {
             return false;
@@ -200,16 +212,16 @@ class ConfigData implements ISysConfigurationData
         return $r;
     }
     /**
-    * auto generate doc.
-    * @param mixed $name
-    * @param mixed $entries
-    * @return void
-    */
+     * auto generate doc.
+     * @param mixed $name
+     * @param mixed $entries
+     * @return void
+     */
     public function set($name, $entries)
     {
         if (is_array($entries)) {
             igk_die("array entries not allowed");
-        } 
+        }
         $k = key($entries);
         $v = array_unshift($entries);
         while (count($entries) > 0) {
@@ -235,8 +247,8 @@ class ConfigData implements ISysConfigurationData
             $this->m_configEntries[$name] = $value;
     }
     /**
-    * auto generate doc.
-    */    public function SortByKeys()
+     * auto generate doc.
+     */    public function SortByKeys()
     {
         $keys = array_keys($this->m_configEntries);
         sort($keys);
@@ -260,15 +272,15 @@ class ConfigData implements ISysConfigurationData
         return $this->get($key);
     }
     /**
-    * Menu default page.
-    */
+     * Menu default page.
+     */
     public function menu_default_page()
     {
         return $this->get(__FUNCTION__, "default");
     }
     /**
-    * Reload.
-    */
+     * Reload.
+     */
     public function reload()
     {
         if (file_exists($this->m_confile))
@@ -283,12 +295,13 @@ class ConfigData implements ISysConfigurationData
         return $this->m_confile;
     }
     /**
-    * get web site title
-    * @param mixed $default
-    * @throws IGKException
-    * @return mixed
-    */
-    public function website_title($default="IGKDEV"){
+     * get web site title
+     * @param mixed $default
+     * @throws IGKException
+     * @return mixed
+     */
+    public function website_title($default = "IGKDEV")
+    {
         return $this->get(__FUNCTION__, $default);
     }
     /**
@@ -297,7 +310,55 @@ class ConfigData implements ISysConfigurationData
      * @return mixed 
      * @throws IGKException 
      */
-    public function assets_cache_output($default=3600){
+    public function assets_cache_output($default = 3600)
+    {
         return $this->get(__FUNCTION__, $default);
+    }
+    /**
+     * init load module 
+     * @param mixed $conf 
+     * @return void 
+     */
+    private static function _InitmoduleConfigs($conf)
+    { 
+        foreach (igk_get_modules() as $inf) {
+            $mod = igk_get_module($inf->name);
+            $path = Path::Combine($mod->getDeclaredDir(), IGK_CONF_FOLDER, self::ModuleConfigFile);
+            if (igk_io_file_exists($path, true)) {
+                $setting = include $path;
+                if ($setting) {
+                    $name = $mod->getName();
+                    array_map(function ($a) use ($conf, $name, &$setting) {
+                        // Logger::info(implode(' - ', ['setting for ', $name, $a]));
+                        $k = $name . '.' . $a;
+                        if (!$conf->__isset($k)) {
+
+                            $p = igk_getv($setting, $a);
+                            $conf->{$k} = igk_getv($p, 'default');
+                        }
+                    }, array_keys($setting));
+                }
+            }
+        }
+    }
+    /**
+     * controller name 
+     * @param mixed $contoller 
+     * @param string $name 
+     * @return string 
+     */
+    public static function FmtName($contoller, string $name){
+        return implode('.', [$contoller->getName(), $name]);
+    }
+    /**
+     * retrieve all system setting keys 
+     * @return array 
+     */
+    public function getAllSettingKeys(){
+        self::_InitmoduleConfigs($this);
+        igk_hook(self::FILTER_ALL_SETTINGS, []);
+        $r = $this->getEntriesKeys();
+        sort($r);
+        return $r;
     }
 }

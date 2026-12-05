@@ -9,6 +9,7 @@ use IGK\Helper\IO;
 use IGK\ApplicationLoader;
 use IGK\Constants;
 use IGK\Helper\Activator;
+use IGK\System\Configuration\ConfigData;
 use IGK\System\Configuration\ModuleConfiguration; 
 use IGK\System\Controllers\ControllerMethods;
 use IGK\System\Diagnostics\Debugs;
@@ -94,6 +95,15 @@ final class ApplicationModuleController extends BaseController{
      */
     public function config($name, $default=null){
         return igk_conf_get($this->m_configs, $name, $default, 1);
+    }
+    /**
+     * retrieve module configurated configuration 
+     * @param string $name 
+     * @param mixed $default 
+     * @return mixed 
+     */
+    public function appConfig(string $name, $default=null){
+        return igk_configs()->get(ConfigData::FmtName($this, $name), $default);
     }
     /**
     * Used by var_dump() to customize debug output.

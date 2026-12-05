@@ -87,6 +87,13 @@ abstract class IGKActionBase implements IActionProcessor
      * @var true
      */
     protected $throwActionNotFound = true;
+
+    /**
+     * redirect
+     * null to try to handle with request 
+     * @var null|false|string
+     */
+    var $redirect = false;
     /**
     * Property: handle all action.
     * @var mixed
@@ -426,7 +433,7 @@ abstract class IGKActionBase implements IActionProcessor
             $name = $this->defaultEntryMethod;
             if (($verb && method_exists($this, $fc=$name."_".$verb)) || method_exists($this, $fc = $name)) {
                 if (isset($_invoke_dispatched[$fc])){
-                    igk_trace();
+                    igk_environment()->isDev() && igk_trace();
                     igk_die(sprintf('action already dispatched ... [%s]', $fc));
                 }
                 $_invoke_dispatched[$fc] = 1;

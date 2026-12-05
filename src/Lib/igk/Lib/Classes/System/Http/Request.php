@@ -366,7 +366,7 @@ class Request implements IInjectable, IContentSecurityProvider
     */
     public function __get($name){
         if (!array_key_exists($name, $_REQUEST)){ 
-            igk_environment()->isDev() && igk_ilog(sprintf("key %s not present", $name ));
+            igk_environment()->isDev() && igk_ilog(sprintf("key [%s] not present", $name ));
             return null;           
         }
         return $this->get($name);
