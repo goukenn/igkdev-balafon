@@ -1038,6 +1038,7 @@ JS;
      * @param ?string $outtag
      * @param mixed $dbname
      * @param mixed $storetableinfo
+     * @return mixed|bool 
      */
     public function db_backup_tables(BaseController $controller, ?string $outtag = null, $dbname = null, $storetableinfo = true)
     {
@@ -1061,6 +1062,7 @@ JS;
             $ad->close();
             return true;
         }
+        return false;
     }
     /**
      * Store info.
@@ -2528,6 +2530,6 @@ JS;
      */
     private function _backup(BaseController $controller): bool
     {
-        return $this->db_backup_tables($controller, "backup");
+        return (bool)$this->db_backup_tables($controller, "backup");
     }
 }

@@ -392,6 +392,7 @@ abstract class DataAdapterBase extends IGKObject implements IDataDriver
     /**
     * auto generate doc.
     * @param mixed $tablename
+    * @return mixed
     */
     public function ClearTable($tablename) {}
     /**

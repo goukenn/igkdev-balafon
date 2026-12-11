@@ -10,12 +10,14 @@ use IGK\ApplicationLoader;
 use IGK\Constants;
 use IGK\Helper\Activator;
 use IGK\System\Configuration\ConfigData;
-use IGK\System\Configuration\ModuleConfiguration; 
+use IGK\System\Configuration\ModuleConfiguration;
+use IGK\System\Console\Logger;
 use IGK\System\Controllers\ControllerMethods;
 use IGK\System\Diagnostics\Debugs;
 use IGK\System\Exceptions\ApplicationModuleInitException; 
 use IGKException;
 use IGK\System\Exceptions\EnvironmentArrayException;
+use IGK\System\IO\IDotenvKeyName;
 use IGK\System\IO\Path;
 use IGK\System\Modules\Traits\ModuleIncludeDefinitionInvokeTrait; 
 use Throwable;
@@ -25,8 +27,9 @@ use TypeError;
 * represent application module class
 * @method mixed initDoc($doc, ...$args) initialize document
 */
-final class ApplicationModuleController extends BaseController{
+final class ApplicationModuleController extends BaseController implements IDotenvKeyName{
     use ModuleIncludeDefinitionInvokeTrait;
+    
     /**
     * Constant: init doc method.
     * @var mixed
@@ -46,6 +49,9 @@ final class ApplicationModuleController extends BaseController{
     * @var mixed
     */
     const MODULE_INITIALIZER_FNAME = ".module.pinc";
+
+
+    private static $sm_init_modules;
     /**
     * Path to dir.
     * @var mixed
@@ -169,9 +175,15 @@ final class ApplicationModuleController extends BaseController{
                     }
                 }
             } 
-            igk_push_env(__CLASS__."/callee", $n);
-            $o = $this->invokeInclusion($name, $args);
-            $dc=igk_pop_env(__CLASS__."/callee");
+            $o = null; 
+            try{
+                igk_push_env(__CLASS__."/callee", $n);
+                $o = $this->invokeInclusion($name, $args);
+                $dc=igk_pop_env(__CLASS__."/callee");
+            }
+            catch(\Exception $ex){
+                igk_wln_e($ex->getMessage(), $ex->getTraceAsString());
+            }
             return $o;
         } 
         return null;
@@ -325,8 +337,18 @@ final class ApplicationModuleController extends BaseController{
     * init module 
     * @param mixed $c the default value is null
     */
-    private function _init($c=null){
+    private function _init(?string $c=null){
         $c_cfile = $c ?? $this->m_dir."/".self::MODULE_INITIALIZER_FNAME;
+
+        if (is_null(self::$sm_init_modules)){
+            self::$sm_init_modules = [];
+        }
+        if (isset(self::$sm_init_modules[$c_cfile])){
+            // Logger::info("module already initialized, ".$c_cfile);
+            return false;
+        }
+        self::$sm_init_modules[$c_cfile] = 1;
+
         $c_f = self::CONF_MODULE;
         $data = null;
         // + | --------------------------------------------------------------------
@@ -375,7 +397,7 @@ final class ApplicationModuleController extends BaseController{
             throw new ApplicationModuleInitException($this, 500, $ex);            
         }
         catch(\Throwable $ex){
-            igk_wln_e('Error on application', $ex->getMessage());
+            igk_dev_wln_e('Error on application', $ex->getMessage());
             throw new ApplicationModuleInitException($this, 500, $ex);            
         }
         $this->m_src = $s;
@@ -684,5 +706,20 @@ final class ApplicationModuleController extends BaseController{
     */
     public static function GetSettingKey(ApplicationModuleController $ctrl){
         return sprintf('module://%s', trim($ctrl->getName(),'. '));
+    }
+    public function name(?string $name=null){
+        $n  = SysDbController::ctrl()->name($name);
+        return $n;      
+    }
+    public function dotenvKeyName(?string $name=null):string{
+        $n = SysDbController::ctrl()->name($name);
+        return $n;
+    }
+    /**
+     * retrieve the module version
+     * @return mixed 
+     */
+    public function version(){
+        return igk_getv($this->getModuleConfig(), 'version');
     }
 }

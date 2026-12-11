@@ -6,6 +6,7 @@
 use IGK\Helper\JSon;
 use IGK\Resources\R;
 use IGK\Server;
+use IGK\System\Configuration\Controllers\ConfigureLayout;
 use IGK\System\IO\InlineScriptLoader;
 use IGK\System\IO\Path;
 use function igk_resources_gets as __;
@@ -17,6 +18,7 @@ use function igk_resources_gets as __;
  * @var mixed $app
  */
 
+ 
 igk_require_module('igk\\ovh', null, 0, 0);
 $ctrl->setSelectedConfigCtrl(null);
 $box = igk_html_ctrl_view_config($ctrl, $cnf_n, "title.frameworkInfo", null);
@@ -118,15 +120,15 @@ $frm->div()->addSLabelInput("website_prefix", "text", $app->Configs->website_pre
 $frm->div()->addSLabelInput("website_adminmail", "email", $app->Configs->website_adminmail);
 $dv = $frm->div();
 $dv->addBtn("btn_domainName", __("Update"));
-igk_hook("sys//config/general_setting", [$this, "node" => $box]);
+igk_hook(ConfigureLayout::HOOK_CONFIG_GENERAL_SETTING, [$this, "node" => $box]);
 $frm = $box->addPanelBox()->addForm();
 $frm->input("username", "text")->setStyle("display:none");
 $frm->setId("adminpwd-form");
 $frm["action"] = $ctrl->getUri("update_adminpwd");
 igk_notify_sethost($frm->div(), "update_adminpwd");
 $frm->addSLabelInput("passadmin", "password", null, ["autocomplete" => "new-password"]);
-$frm->addBr();
-$frm->addBtn("btn.updateadminpwd", __("Update"));
+$frm->actionbar()->addBtn("btn.updateadminpwd", __("Update"));
+
 $this->webauth_view_config($box);
 $frm = $box->addPanelBox()->addForm();
 $frm["action"] = $ctrl->getUri("update_defaultlang");
@@ -140,14 +142,13 @@ $dv = $frm->div();
 $dv->addLabel("cldefaultLang")->Content = R::ngets("lb.cldefaultlang");
 $select = igk_html_build_select($dv, "cldefaultLang", $tab, array("allowEmpty" => false, "keysupport" => false), $app->Configs->default_lang);
 $select["class"] = "igk-form-control cltext";
-$frm->addBr();
-$frm->addBtn("btn.updateCurrentLang", __("Update"));
+$frm->actionbar()->addBtn("btn.updateCurrentLang", __("Update"));
 $frm = $box->addPanelBox()->addForm();
 $frm["action"] = $ctrl->getUri("update_default_tagname");
 $frm->addHSep();
 $frm->addSLabelInput("cldefault_node_tagname", "text", $app->Configs->app_default_controller_tag_name);
-$frm->addBr();
-$frm->addBtn("btn.updateGlobalSetting", __("Update"));
+$frm->actionbar()->addBtn("btn.updateGlobalSetting", __("Update"));
+
 $frm = $box->addPanelBox()->addForm();
 $frm["action"] = $ctrl->getUri("conf_update_setting");
 $div = $frm->div();

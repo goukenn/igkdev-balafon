@@ -4,6 +4,7 @@
 // @date: 20221119 11:34:09
 namespace IGK\System\Caches;
 
+use Application;
 use Exception;
 use IGK\Controllers\ApplicationModuleController;
 use IGK\Controllers\BaseController;
@@ -204,6 +205,12 @@ class DBCaches
     {
         return static::getInstance()->resolve($table, $controller, $table_info);
     }
+    function _requestReload($controller){
+        if ($controller instanceof IGKModuleListMigration){
+            return isset($this->m_reload[ApplicationModuleController::class]);
+        }
+        return false;
+    }
     /**
      * get table information
      * @param string $table
@@ -214,11 +221,15 @@ class DBCaches
     {
 
         $v_i = static::getInstance();
-        $v_reload = $v_i->m_reload && $controller && isset($v_i->m_reload[get_class($controller)]);
+        $k = $controller ? get_class($controller) : null;
+        $v_reload = $v_i->m_reload && $controller && (
+            isset($v_i->m_reload[$k]) ||
+            ($v_i->_requestReload($controller) && ($k = ApplicationModuleController::class))
+           );
         if ($v_reload || !$v_i->isCacheInitilized() || is_null($v_i->m_tableInfo)) {
             self::GetColumnInfo($table, $controller);
             if ($v_reload) {
-                unset($v_i->m_reload[get_class($controller)]);
+                unset($v_i->m_reload[$k]);
             }
         }
         $c = igk_getv($v_i->m_tableInfo, $table);

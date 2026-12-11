@@ -13,6 +13,7 @@ use IGK\Controllers\ViewLayoutLoader;
 use IGK\Helper\IO;
 use IGK\Helper\StringUtility;
 use IGK\Server;
+use IGK\System\Configuration\ConfigurationData;
 use IGK\System\Configuration\WinUI\ConfigurationPageViewLoader;
 use IGK\System\CronJob;
 use IGK\System\Html\Dom\HtmlComponents;
@@ -284,7 +285,7 @@ final class ConfigureController extends BaseController implements IConfigControl
         igk_html_add_title($c, "title.ConfigurationMenuSetting");
         $c->addHSep();
         $f = $this->getDataDir() . "/config.menu.xml";
-        igk_wln_e("config menu :::: " . $f);
+        // igk_wln_e(__FILE__.":".__LINE__ , "config menu :::: " . $f);
         $txt = IO::ReadAllText($f);
         $dummy = igk_create_node("dummy");
         $dummy->Load($txt);
@@ -523,6 +524,7 @@ final class ConfigureController extends BaseController implements IConfigControl
         if (!igk_is_conf_connected()) {
             return false;
         }
+        $c = false;
         $u = IGK_WEB_SITE . "/balafon/get-download";
         $f = "";
         $rep = igk_create_node("response");
@@ -641,11 +643,17 @@ final class ConfigureController extends BaseController implements IConfigControl
             ->setClass("cnf-setting-tab");
         $mod = igk_get_modules();
         foreach ($mod as $c) {
-            if (igk_io_file_exists($fc = igk_get_module($c->name)->getDeclaredDir() . "/.settings.pinc")) {
+            if (igk_io_file_exists($fc = igk_get_module($c->name)->getDeclaredDir() . "/.settings.pinc", true)) {
                 include_once($fc);
             }
         }
         $t = igk_get_env(IGK_ENV_GLOBAL_SETTING) + include(IGK_LIB_DIR . "/.setting.global.pinc");
+
+        $tp = igk_configs()->getAllSettingKeys();
+        $t = array_merge(array_fill_keys($tp, null), $t);
+
+
+
         ksort($t, SORT_NATURAL | SORT_FLAG_CASE);
         $r = $tab->add("thead")->setClass("igk-fixed-header")->addTr();
         $r->th()->Content = __("Name");
@@ -1131,7 +1139,11 @@ EOF;
             $bar = $frm->addActionBar()->setStyle("margin: auto; display: flex; justify-content: space-between; ");
             $bar->addButton("connect", 1)->setClass("bmc-raise igk-winui-bmc-button")->Content = __("Connect");
             $bar->addABtn(igk_io_baseuri())->setClass("igk-pull-right")->Content = __("Back to {0}", IGKValidator::IsIpAddress(igk_server()->SERVER_NAME) ? __("Home") :  igk_sys_domain_name());
-            $root->div()->setClass('info')->setAttribute("style", "font-size:0.8em; text-align:center")->div()->Content = "{$igk_framename} - ( " . IGK_PLATEFORM_NAME . " ) - {$igk_version}<br />Configuration";
+            $root->div()->setClass('info')->setAttribute("style", "font-size:0.8em; text-align:center")
+            ->div()->Content = "{$igk_framename} - ( " . IGK_PLATEFORM_NAME . " ) - {$igk_version}<br /> Configuration";
+            $root->div()->setClass('alignc flex flex-row')
+            ->setStyle('margin:1em auto; justify-content: center; ')
+            ->a(igk_io_baseuri())->content = __('Home');
             // + | --------------------------------------------------------------------
             // + | term of use an privacy
             // + |
@@ -1689,6 +1701,8 @@ EOF;
                 break;
             default:
                 if ($f = $this->getViewFile('config.'.$p.'.phtml')){
+                    $r = false;
+                    igk_hook(ConfigureLayout::FILTER_CONFIG_PAGE, ['filter'=>& $r, 'page'=>$p, 'file'=>$f, 't'=>$cnf_n]);
                     include($f);
                     igk_set_env($key, 1);
                     break;
@@ -1804,6 +1818,7 @@ EOF;
         if (!igk_is_conf_connected()) {
             igk_exit();
         }
+        $out = null;
         $cmd = trim((string) igk_getr("command", ""));
         $n = igk_create_node("pre");
         $n->setClass("igk-console-output");
@@ -1815,7 +1830,12 @@ EOF;
                 $out = \IGK\System\Console\BalafonCommand::Exec($cmd);
                 $n->Content = $out ?: __("(no output)");
             } else {
-                $out = shell_exec($cmd);
+                $dis_func = ini_get('disable_functions');
+                if (strpos($dis_func, 'shell_exec') !==false){
+                    $out = '/!\\ command not available';
+                }
+                else 
+                    $out = shell_exec($cmd);
                 $n->Content = $out ?: __('(no output)');
             }
         }
@@ -1828,7 +1848,7 @@ EOF;
     * @param mixed $fromContext
     */
     public function setSelectedConfigCtrl($ctrl, $fromContext = null)
-    {
+    { 
         $_select = $this->getSelectedConfigCtrl();
         if ($_select !== $ctrl) {
             $this->getConfigSettings()->SelectedController = $ctrl ? $ctrl->getName() : null;
@@ -2090,6 +2110,7 @@ EOF;
                 $this->setEnvParam(self::CONNEXION_FRAME, $cnode);
             } else {
                 $menuctrl->setConfigParentView($this->getConfigMenuNode());
+                // igk_wln_e(__FILE__.":".__LINE__ , 'menu', get_class($menuctrl));
                 $cnode = $this->getEnvParam(self::CONNEXION_FRAME);
                 if ($cnode) {
                     igk_html_rm($cnode, true);

@@ -9,6 +9,7 @@ use IGK\System\Controllers\ApplicationModules;
 use IGK\System\EntryClassResolution;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
 use IGK\System\Exceptions\EnvironmentArrayException;
+use IGK\System\IO\Path;
 
 if (!function_exists('igk_current_module')) {
     /**
@@ -274,7 +275,7 @@ function igk_bind_module($mod, ?string $name = null, ?BaseController $controller
  * @param bool $initialize
  * @return mixed
  */
-function igk_init_module(string $path,  ?callable $init = null, $initialize = true)
+function igk_init_module(string $path, ?callable $init = null, $initialize = true)
 {
     $v_meth = \IGK\Controllers\ApplicationModuleController::INIT_DOC_METHOD;
     $v_init = igk_environment()->getModulesManager()->init();
@@ -322,4 +323,24 @@ function igk_module_init_doc(ApplicationModuleController $module, $doc)
         $mod[$v_k][$nk] = 1;
         $module->setEnvParam($fc, $doc);
     }
+}
+
+/**
+ * return a icon svg helper of from manifest
+ * @param string $icon 
+ * @return mixed 
+ */
+function igk_module_view_icon(string $icon, ?string $dir=null){
+    $tab = explode(',', $icon);
+    if (count($tab)>1){
+        list ($scheme,$name) = $tab;
+        list ($type, $context) = igk_extract(explode(':',$scheme) , '0|1');
+        if ($type == 'svg')
+            return igk_svg_use($name, $context);
+        else{
+            return null;
+        }
+    }
+    if ($dir)
+        return IGKResourceUriResolver::getInstance()->resolve(Path::Combine($dir), $icon);
 }

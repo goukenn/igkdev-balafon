@@ -84,21 +84,23 @@ abstract class PHPScriptBuilderUtility
         return $s . $tsrc;
     }
     /**
-    * auto generate doc.
+    * get array return 
     * @param mixed $data
     * @param ?string $fc
     * @param null|string $desc
     * @return string
     */
-    public static function GetArrayReturn($data, ?string $fc = null, ?string $desc = null)
+    public static function GetArrayReturn($data, ?string $fc = null, ?string $desc = null): string
     {
         $o  = "<?php\n";
+        $o .= "// @author: " . IGK_AUTHOR . "\n\n";
         if ($desc)
             $o .= "// @desc: " . $desc . "\n";
         if ($fc)
             $o .= "// @file: " . basename($fc) . "\n";
-        $o .= "// @file: " . date("Y-m-d") . "\n";
-        $o .= "// @author: " . IGK_AUTHOR . "\n";
+        $o .= "// @date: " . date("Y-m-d") . "\n";
+        if (!empty($desc))
+        $o .= "// @description: " . $desc . "\n";
         $o .= "return [" . $data . "];";
         return $o;
     }

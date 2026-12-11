@@ -294,7 +294,7 @@ function igk_ajx_panel_dialog_close()
  * @param ?callable $callback
  * @return mixed
  */
-function igk_ajx_panel_dialog_result($title, $d, $closeBtn = 'drop',  ?callable $callback = null)
+function igk_ajx_panel_dialog_result($title, $d, $closeBtn = 'drop', ?callable $callback = null)
 {
     ob_start();
     igk_ajx_panel_dialog($title, $d, $closeBtn, $callback);
@@ -792,9 +792,9 @@ function igk_cache()
  * Represent igk_cache_array_content function
  * @param string $m
  * @param mixed $fc
- * @return mixed
+ * @return string
  */
-function igk_cache_array_content(string $m, $fc = null)
+function igk_cache_array_content(string $m, $fc = null, ?string $desc=null): string
 {
     return \IGK\System\IO\File\PHPScriptBuilderUtility::GetArrayReturn($m, $fc);
 }
@@ -24355,7 +24355,7 @@ function igk_sys_zip_project($controller, $path, $exclude_regex = null, $author 
         return false;
     }
     $pdir =  $g = is_string($controller) ? $controller : $controller->getDeclaredDir();
-    $ref = "/(\/(temp|node_modules))|\.(vscode|git(ignore)?|gkds|DS_Store)$/";
+    $ref = "/(\/(temp|node_modules))|\.(balafon|Caches|vscode|env|phpunit|git(ignore)?|gkds|DS_Store|phpunit\.result\.cache)$/";
     if (is_null($exclude_regex)) {
         SyncProjectSettings::InitProjectExcludeDir($pdir, $excludir);
         $rc = is_array($excludir) ?

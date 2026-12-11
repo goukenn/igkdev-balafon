@@ -4,6 +4,7 @@
 // @date: 20220803 13:48:58
 // @desc: 
 use IGK\Controllers\ToolControllerBase;
+use IGK\System\Html\Dom\HtmlNode;
 
 /**
 * Igkinclude for vstool.

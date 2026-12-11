@@ -444,4 +444,8 @@ DbQueryDriver::Init(function (&$conf) {
     $t["connect_error"] = "mysqli_connect_error";
     $conf[$n]["func"] = $t;
 });
+
+/**
+ * inject controller to registry 
+ */
 ConfigControllerRegistry::Register(\IGK\System\Database\MySQL\Controllers\DbConfigController::class, IGK_MYSQL_DB_CTRL);

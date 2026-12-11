@@ -6,7 +6,7 @@ if (!function_exists('igk_dump_export')) {
     /**
     * auto generate doc.
     * @param mixed $data
-    * @return void
+    * @return string
     */
     function igk_dump_export($data)
     {
@@ -48,5 +48,6 @@ if (!function_exists('igk_dump_export')) {
                 }
             }
         }
+        return $out;
     }
 }

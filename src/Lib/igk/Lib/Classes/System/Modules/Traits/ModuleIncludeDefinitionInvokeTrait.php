@@ -36,7 +36,7 @@ trait ModuleIncludeDefinitionInvokeTrait
      * @throws mixed 
      */
     protected function invokeInclusion($name, $arguments)
-    {
+    {  
         $key = '::bindingList';
         $list = &$this->getInvocationList() ?? [];
         if (!isset($list[$key])) {
@@ -57,12 +57,14 @@ trait ModuleIncludeDefinitionInvokeTrait
                 if (is_string($fc)){
                     $fc = Closure::fromCallable($fc) ?? igk_die('not a callable');
                 }
-
                 if (!isset($list[$key][$name])) {
                     $fc = $fc->bindTo($this);
                     $list[$key][$name] = 1;
                     $list[$name] = $fc;
-                }
+                } else {
+                    // call only once 
+                    return;
+                } 
                 return call_user_func_array($fc, $arguments);
             } catch (\TypeError $ex) {
                 throw new ApplicationModuleControllerException($this, $ex->getMessage(), 500, $ex);

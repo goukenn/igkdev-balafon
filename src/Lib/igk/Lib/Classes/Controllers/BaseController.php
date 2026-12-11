@@ -838,14 +838,15 @@ abstract class BaseController extends RootControllerBase implements IDataControl
         if (!($tab = igk_environment()->get($key))) {
             $tab = array();
         }
-        if ($m = igk_getv($tab, $cf)) {
+        if (empty($cf)) {
+            igk_dev_wln_e("configuration file is empty ", $cf, $this);
+        }
+        if (key_exists($cf, $tab)){
+            $m = igk_getv($tab, $cf);
             return $m;
         }
-        if (empty($cf)) {
-            igk_wln_e("configuration file is empty ", $cf, $this);
-        }
         $c = new ControllerConfigurationData($this);
-        $c->initConfigSetting($this->_loadCtrlConfig());
+        $c->initConfigSetting($this->_loadCtrlConfig(), $cf);
         $tab[$cf] = $c;
         igk_environment()->set($key,  $tab);
         return $c;

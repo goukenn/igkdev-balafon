@@ -2668,7 +2668,7 @@ abstract class ControllerExtension
      * @throws IGKException
      * @return ?ActionResolutionInfo action resolution info
      */
-    public static function getActionHandler(BaseController $controller, string $name, ActionResolutionInfo $responseData,  ?array $params = null, ?bool $is_ajx = null): ?string
+    public static function getActionHandler(BaseController $controller, string $name, ActionResolutionInfo $responseData, ?array $params = null, ?bool $is_ajx = null): ?string
     {
         // + | --------------------------------------------------------------------
         // + | detect action to call - base on request name and params

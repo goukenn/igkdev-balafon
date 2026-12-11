@@ -56,7 +56,7 @@ abstract class InitBase{
      * @param ?callable $callback Optional callback to build the row data.
      * @return void
      */
-    protected static function _initConstantModel(string $classname, $modelclass,  ?BaseController $owner=null, ?callable $callback=null){
+    protected static function _initConstantModel(string $classname, $modelclass, ?BaseController $owner=null, ?callable $callback=null){
         $cl = null;
         if ($owner)
             $cl = $owner::name(igk_uri(get_class($owner)));

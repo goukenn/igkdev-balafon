@@ -71,7 +71,7 @@ class BalafonInitEnvironment
         $file = $cwd . "/" . AppConfigs::ConfigurationFileName;
         $options = igk_getv($command, "options") ?? new stdClass();
         if (file_exists($file) && !property_exists($options, "--force")) {
-            Logger::danger("Balafon already initialized configuration. dddd - " . $file);
+            Logger::danger("Balafon already initialized configuration. - " . $file);
             return;
         }
         if ($install_dir == './') {

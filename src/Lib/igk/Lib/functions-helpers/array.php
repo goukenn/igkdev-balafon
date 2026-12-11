@@ -21,6 +21,21 @@ function igk_array_find_first(array $tab, callable $callback)
         }
     }
 }
+/**
+ * 
+ * @param mixed $array 
+ * @param mixed $key 
+ * @return mixed|null 
+ */
+function igk_array_search_value($array, $key){
+    $tk = strtolower($key);
+    foreach($array as $k){
+        if ($k && (strtolower($k)==$tk)){
+            return $k;
+        }
+    }
+    return null;
+}
 
 if (!function_exists('igk_array_value_keys')){
 /**

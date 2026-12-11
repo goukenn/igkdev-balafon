@@ -160,7 +160,7 @@ class MakeMigrationCommand extends AppExecCommand{
     * @param mixed $command
     * @param null|BaseController $ctrl
     */
-    public function migrate_up($command,  ?BaseController $ctrl ){
+    public function migrate_up($command, ?BaseController $ctrl ){
         $v_all = $this->_forAll($command);
         $migHandle = new MigrationHandler($ctrl);
         return $migHandle->up(!$v_all); 
@@ -170,7 +170,7 @@ class MakeMigrationCommand extends AppExecCommand{
     * @param mixed $command
     * @param null|BaseController $ctrl
     */
-    public function migrate_down($command,  ?BaseController $ctrl ){
+    public function migrate_down($command, ?BaseController $ctrl ){
         $v_all = $this->_forAll($command);
         $migHandle = new MigrationHandler($ctrl);
         return $migHandle->down(!$v_all); 

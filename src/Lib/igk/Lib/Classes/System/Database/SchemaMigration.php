@@ -836,7 +836,7 @@ class SchemaMigration
     * @param ?BaseController $ctrl
     * @return void
     */
-    public function upgrade($migrations, array &$tables,  ?BaseController $ctrl)
+    public function upgrade($migrations, array &$tables, ?BaseController $ctrl)
     {
         return $this->_do_migration($migrations, $tables, $ctrl, [self::class, '_DoUpgrade']);
     }

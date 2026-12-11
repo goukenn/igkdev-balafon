@@ -307,8 +307,5 @@
     body.o.appendChild(sc);
     Object.keys(active_classes).forEach((o) => {
         _checkInUse(o);
-    }); 
-
-    // console.log('loading .... ', active_classes);
-    
+    });   
 })(this);

@@ -1,7 +1,7 @@
 <?php
 // @author: C.A.D. BONDJE DOUE
 // @desc: database seeder
-// @date: 20261026 22:14:47
+// @date: 20261209 20:53:37
 namespace IGK\Database\Seeds;
 
 use IGK\Controllers\SysDbController;

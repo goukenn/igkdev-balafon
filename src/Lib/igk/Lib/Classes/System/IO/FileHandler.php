@@ -42,7 +42,7 @@ abstract class FileHandler{
      * @param FileHandler $handler 
      * @return void 
      */
-    public static function Register(string $extension, FileHandler $handler){
+    public static function Register(string $extension, FileHandler $handler){       
         if (is_null(self::$sm_handler)){
             self::$sm_handler = [];
         }

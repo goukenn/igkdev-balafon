@@ -293,7 +293,7 @@ final class SubDomainController extends ConfigControllerBase
     }
     /**
     * auto generate doc.
-    * @return static
+    * @return BaseController
     */
     public function View():BaseController{
         $t = $this->TargetNode;
@@ -337,6 +337,7 @@ final class SubDomainController extends ConfigControllerBase
                 $tr->add("th")->setClass("igk-col-4-2")->Content = __("Name");
                 $tr->add("th")->Content = __("Controller");
                 $tr->add("th")->setClass("fitw")->Content = __("View");
+                $tr->add("th")->addSpace();
                 $tr->add("th")->addSpace();
                 $scheme = igk_sys_srv_uri_scheme() . "://";
                 $port = (($p = igk_server()->SERVER_PORT) != 80) ? ":" . $p : "";

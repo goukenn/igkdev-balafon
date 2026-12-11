@@ -22,6 +22,7 @@ use IGK\System\Http\RequestResponseCode;
 use IGK\System\Text\RegexMatcherContainer;
 use IGK\System\Text\RegexMatcherUtility;
 use IGKEvents;
+use IGKInstallSiteConfig;
 
 /**
  * manage controller between session
@@ -123,7 +124,8 @@ class ApplicationControllerManager implements IApplicationControllerManager
         if ($n instanceof BaseController) {
             return $n;
         }
-        if (is_string($n) && ($ctrl = igk_getv($this->m_controllers, igk_str_ns($nkey)))) {
+        if (is_string($n) && ($ctrl = $this->_getController($n) ?? igk_getv($this->m_controllers, igk_str_ns($nkey)))) {
+            $resolved[$nkey] = $ctrl;
             return $ctrl;
         }
         $resolv_controler = &self::GetResolvController();
@@ -154,6 +156,12 @@ class ApplicationControllerManager implements IApplicationControllerManager
             throw new ControllerNotFoundException($n);
         }
         return null;
+    }
+    private function _getController(string $n){
+        $keys = array_keys($this->m_controllers);
+        if ($g = igk_array_search_value($keys, strtolower($n))){
+            return igk_getv($this->m_controllers , $g);
+        }
     }
     /**
     * Returns Resolv Controller.
@@ -208,13 +216,14 @@ class ApplicationControllerManager implements IApplicationControllerManager
         // + | CALL init complete took too long
         // + |
         if ($this->notPresent($controller)) {
+            
             $cl = get_class($controller);
             $n = $controller->getName();
             if (strtolower($cl) == strtolower($n)){
                 $this->m_controllers[strtolower($n)] = $controller;    
             }else{
-            $this->m_controllers[$n] = $controller;
-            $this->m_controllers[$cl] = $controller;
+                $this->m_controllers[$n] = $controller;
+                $this->m_controllers[$cl] = $controller;
             }
             ApplicationLoader::getInstance()->registerClass(
                 igk_reflection_getdeclared_filename($cl),
@@ -224,6 +233,9 @@ class ApplicationControllerManager implements IApplicationControllerManager
             return true;
         }
         return false;
+    }
+    public function listController(){
+        return $this->m_controllers;
     }
     /**
     * use to invoke system controller method

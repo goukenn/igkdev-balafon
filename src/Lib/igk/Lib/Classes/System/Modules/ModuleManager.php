@@ -257,7 +257,7 @@ class ModuleManager
             }
         }
         $f = ApplicationModules::GetCacheFile();
-        if (igk_io_file_exists($f)) {
+        if (igk_io_file_exists($f, true)) {
             $tab = (array)json_decode(file_get_contents($f));
         } else {
             $tab = self::GetInstalledModules();

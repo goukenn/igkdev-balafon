@@ -3,6 +3,8 @@
 // @filename: IGKModuleListMigration.php
 // @date: 20220803 13:48:54
 // @desc: 
+
+use IGK\Controllers\ApplicationController;
 use IGK\Controllers\ApplicationModuleController;
 use IGK\Controllers\BaseController;
 use IGK\Controllers\ControllerExtension;
@@ -339,7 +341,7 @@ final class IGKModuleListMigration extends BaseController implements
     }
     /**
      * auto generate doc.
-     * @param mixed $method
+     * @param mixed|string|'initDb' $method 
      * @param mixed $navigate
      * @param bool $force
      * @param ?array $modules
@@ -360,6 +362,27 @@ final class IGKModuleListMigration extends BaseController implements
                 ControllerExtension::migrate(self::$sm_instance);
             }
         }
+    }
+    /**
+     * 
+     * @param ApplicationModuleController $module 
+     * @param mixed &$instance 
+     * @return void 
+     */
+    public static function MigrateModule(ApplicationModuleController $module, & $instance =null){
+
+        if (is_null($instance)){
+            $instance = new self();
+        }
+        Logger::info('call migrate');
+        $instance->m_host = $module;
+        $csk = self::$sm_instance;
+        self::$sm_instance = $instance;
+        $fc = BaseController::getMacro('initDb');
+        $fc(self::$sm_instance, false, false);
+        ControllerExtension::migrate($instance);
+        // ControllerExtension::migrate($module);
+        self::$sm_instance = $csk;
     }
     /**
      * override 

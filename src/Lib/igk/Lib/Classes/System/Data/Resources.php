@@ -30,7 +30,7 @@ abstract class Resources{
     /**
     * auto generate doc.
     * @param string $name
-    * @return void
+    * @return mixed
     */
     public static function GetSVG(string $name){
         return igk_getv(self::$sm_res, $name);

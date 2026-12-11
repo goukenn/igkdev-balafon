@@ -21,7 +21,7 @@ interface IActionRequestValidator extends IDataValidator{
     * @param ?array & $error
     * @return bool
     */
-    function validate($data, array $mapper,  ?array $defaultValues, ?array $not_required, & $requestData = null,  ?array & $error=null): bool;
+    function validate($data, array $mapper, ?array $defaultValues, ?array $not_required, & $requestData = null, ?array & $error=null): bool;
     /**
     * validate request json
     * @param IGK\Actions\Request $request

@@ -191,17 +191,18 @@ class Database
         return igk_getv(self::$sm_shared_info, $n);
     }
     /**
-    * auto generate doc.
-    * @param BaseController $ctrl
-    * @return void
-    */
+     * auto generate doc.
+     * @param BaseController $ctrl
+     * @return void
+     */
     public static function InitDataModel(BaseController $ctrl)
     {
-        $d = $ctrl->getAllUsedModelInfoFromCache();
         $def = [];
-        foreach ($d as $k => $info) {
-            if (!class_exists($k) || !file_exists(igk_sys_reflect_class($k)->getFileName())) {
-                $def[$info->tableName] = $info;
+        if ($d = $ctrl->getAllUsedModelInfoFromCache()) {
+            foreach ($d as $k => $info) {
+                if (!class_exists($k) || !file_exists(igk_sys_reflect_class($k)->getFileName())) {
+                    $def[$info->tableName] = $info;
+                }
             }
         }
         if ($def) {
@@ -521,10 +522,10 @@ class Database
         return StringUtility::AutoPrefix($column, $prefix);
     }
     /**
-    * auto generate doc.
-    * @param IDbColumnInfo $columInfo
-    * @return null
-    */
+     * auto generate doc.
+     * @param IDbColumnInfo $columInfo
+     * @return null
+     */
     public static function GetNonExistingValue($columInfo)
     {
         list($link, $linkcolumn, $notnull, $linknotnulldefaultvalue, $default) = [
@@ -544,11 +545,11 @@ class Database
         return null;
     }
     /**
-    * auto generate doc.
-    * @param ModelBase $model
-    * @param mixed $linknotnulldefaultvalue
-    * @return null|ModelBase
-    */
+     * auto generate doc.
+     * @param ModelBase $model
+     * @param mixed $linknotnulldefaultvalue
+     * @return null|ModelBase
+     */
     public static function ResolveLinkValue(ModelBase $model, $linknotnulldefaultvalue)
     {
         $col = $model->getPrimaryKey();
@@ -561,10 +562,10 @@ class Database
         return $model->getCache($col, $value);
     }
     /**
-    * auto generate doc.
-    * @param string $link
-    * @return void
-    */
+     * auto generate doc.
+     * @param string $link
+     * @return void
+     */
     public static function GetModelFromLinkColumn(string $link)
     {
         if ($info = DBCaches::Get($link)) {
@@ -590,13 +591,13 @@ class Database
         }
     }
     /**
-    * auto generate doc.
-    * @param mixed $ad
-    * @param string $table
-    * @param mixed & $error
-    * @return mixed
-    */
-    public static function DumpData($ad, string $table, & $error = null)
+     * auto generate doc.
+     * @param mixed $ad
+     * @param string $table
+     * @param mixed & $error
+     * @return mixed
+     */
+    public static function DumpData($ad, string $table, &$error = null)
     {
         /**
          * @var IGKCSVDataAdapter
@@ -628,21 +629,21 @@ class Database
      * @param null|string $prefix 
      * @return array 
      */
-    public static function AutoPrefixArrayCondition(array $conditions, ?string $prefix){
-          return array_merge(...array_map(function($a, $b)use($prefix){
-                    if (is_numeric($b)){
-                        if ($a instanceof \IGK\Database\DbQueryCondition)
-                        {
-                            $r = $a->to_array();
-                            $n = self::AutoPrefixArrayCondition($r, $prefix);
-                            $a->set($n);
-                            return [$b=>$a];
-                        }
-                    }
-                    if (preg_match('/^([^\w]+)([a-zA-Z_]+[a-zA-Z_0-9]*)$/', $b, $ta)){
-                        return [$ta[1].StringUtility::AutoPrefix($ta[2], $prefix)=>$a];
-                    }
-                    return [StringUtility::AutoPrefix($b, $prefix)=>$a];
-                },$conditions, array_keys($conditions)));
+    public static function AutoPrefixArrayCondition(array $conditions, ?string $prefix)
+    {
+        return array_merge(...array_map(function ($a, $b) use ($prefix) {
+            if (is_numeric($b)) {
+                if ($a instanceof \IGK\Database\DbQueryCondition) {
+                    $r = $a->to_array();
+                    $n = self::AutoPrefixArrayCondition($r, $prefix);
+                    $a->set($n);
+                    return [$b => $a];
+                }
+            }
+            if (preg_match('/^([^\w]+)([a-zA-Z_]+[a-zA-Z_0-9]*)$/', $b, $ta)) {
+                return [$ta[1] . StringUtility::AutoPrefix($ta[2], $prefix) => $a];
+            }
+            return [StringUtility::AutoPrefix($b, $prefix) => $a];
+        }, $conditions, array_keys($conditions)));
     }
 }

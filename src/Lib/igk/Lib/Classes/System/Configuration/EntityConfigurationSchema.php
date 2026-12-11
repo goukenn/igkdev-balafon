@@ -22,7 +22,9 @@ abstract class EntityConfigurationSchema{
     var $version;
     /**
     * auto generate doc.
-    */    var $author;
+    * @var mixed 
+    */    
+    var $author;
     /**
     * auto generate doc.
     * @var mixed

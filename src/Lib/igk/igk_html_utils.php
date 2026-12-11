@@ -1541,9 +1541,12 @@ if (!function_exists('igk_html_host')) {
                         if ($args = ($params && is_array($params[0]) ? $params[0] : null)) {
                             $params = array_slice($params, 1);
                         } else $args = [];
-                        $d = HtmlNodeTagExplosionDefinition::CreateNodes($p, ...$args);
+                        if (!version_compare(PHP_VERSION, '8.0', '>=')){
+                            $args = array_values($args);
+                        } 
+                        $d = HtmlNodeTagExplosionDefinition::CreateNodes($p, ...$args);                        
                         list($root, $last) = $d;
-                        $p = $last;
+                        $p = $last; 
                     }
                     break;
             }

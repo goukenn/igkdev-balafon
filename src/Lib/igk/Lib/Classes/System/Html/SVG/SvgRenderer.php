@@ -12,6 +12,7 @@ use IGK\System\Exceptions\EnvironmentArrayException;
 use IGK\System\Html\Dom\SvgListNode;
 use IGKEvents;
 use IGKException;
+use IGKHtmlDoc;
 use ReflectionException;
 
 /**
@@ -102,6 +103,9 @@ class SvgRenderer
         }
         return false;
     }
+    public static function Init(IGKHtmlDoc $doc){
+        self::AcceptRenderList((object)['Document'=>$doc]);
+    }
     /**
     * auto generate doc.
     * @param mixed $options
@@ -111,9 +115,9 @@ class SvgRenderer
     {
         if (!self::$sm_renderList) {
             $r = [self::class, self::RENDER_LIST_METHOD];
-            if (igk_getv($options, "Document")) {
+            if ($doc = igk_getv($options, "Document")) {
                 igk_reg_hook(IGKEvents::HOOK_HTML_BODY, $r);
-                $options->Document->setTempFlag("svg:list", []);
+                $doc->setTempFlag("svg:list", []);
                 self::$sm_renderList = true;
             } else if (igk_is_ajx_demand()) {
                 igk_reg_hook(IGKEvents::HOOK_AJX_END_RESPONSE, $r);

@@ -61,7 +61,7 @@ final class ToolConfigController extends ConfigControllerBase {
     }
     /**
     * Represent RegisterTool function
-    * @param  $ctrl
+    * @param  BaseController $ctrl
     */
     public function RegisterTool($ctrl){ 
         $tools=  $this->getm_tools();
@@ -92,7 +92,7 @@ final class ToolConfigController extends ConfigControllerBase {
         $th=igk_app()->Doc->getSysTheme();
         $th[".igk-tool-option div"]="padding: 4px; background-color:white";
         $d["class"]="igk-tool-option table ";
-        $q=strtolower(igk_getr("q"));
+        $q=strtolower(igk_getr("q", ''));
         $box->addDiv()->Content=__("Tools : {0} ", $count);
         if ($count>0){
         $d=$box->addDiv();

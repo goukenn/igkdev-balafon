@@ -41,6 +41,10 @@ class ExecCommandInSyncCommand extends SyncAppExecCommandBase{
     * @param mixed ...$args
     */
     public function exec($command, ...$args) {
+        /**
+         * @var mixed $setting
+         */
+
 		($h = $this->start($command, $setting)) || igk_die('missing config to sync');
    		if ($install_source = self::GetScriptInstall([			
             'sync/sync-command.pinc',

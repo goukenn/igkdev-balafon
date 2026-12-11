@@ -886,6 +886,8 @@ class CssClassNameDetector
      * @return void 
      */
     private function _visit_csscomment($a, $info) {}
+
+    private function _visit_cssproperty($a, $info){}
     /**
      * 
      * @param mixed $a 
@@ -1046,14 +1048,11 @@ class CssClassNameDetector
     public static function RenderMaps(array $maps, array $inject, $options = null)
     {
         $s = new static;
-        Logger::info('load maps ...');
         foreach ($maps as $map) {
             $s->map($map);
         }
         $references = [];
-        list($resolveDir) = igk_extract($options, 'resolveDir');
-        
-
+        list($resolveDir) = igk_extract($options, 'resolveDir'); 
         if ($resolveDir) {
             Logger::info('resolv dir ...');
             if (is_string($resolveDir)) {
@@ -1078,10 +1077,8 @@ class CssClassNameDetector
             }
         }
         if ($inject) {
-            Logger::info('load reference...');
             $s->loadReferences($inject, $references);
         }
-        Logger::info('render to css...');
         $s =  $s->renderToCss($references, $options);
         return $s;
     }

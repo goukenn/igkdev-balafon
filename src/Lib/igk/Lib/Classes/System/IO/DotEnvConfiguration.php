@@ -5,7 +5,9 @@
 namespace IGK\System\IO;
 
 use IGK\Controllers\BaseController;
+use IGK\Controllers\SysDbController;
 use IGK\System\Console\Logger;
+use IGK\System\IO\IDotenvKeyName;
 use IGK\System\Text\RegexMatcherContainer;
 
 /**
@@ -48,14 +50,14 @@ class DotEnvConfiguration
      */
     private static function _loadingEnvDev(&$refkey, $ctrl = null)
     {
-        $ctrl = $ctrl ?? igk_environment()->controller_config_loading;
+        $ctrl = $ctrl ?? igk_environment()->controller_config_loading ?? SysDbController::ctrl();
         if (is_null(self::$sm_dotEnv)) {
             self::$sm_dotEnv = [];
         }
         if ($ctrl) {
-            $k = self::LoadDotEnv($ctrl);
+            $k = self::LoadDotEnv($ctrl) ?? die("ks");
             $refkey = $k;
-        }
+        } 
     }
     /**
      * load dot environement configuration 
@@ -64,7 +66,7 @@ class DotEnvConfiguration
      */
     public static function LoadDotEnv(BaseController $ctrl)
     {
-        $k = $ctrl->name();
+        $k = ($ctrl instanceof IDotenvKeyName) ? $ctrl->dotenvKeyName() : $ctrl->name();
         if (!isset(self::$sm_dotEnv[$k])) {
             $dir = $ctrl->getDeclaredDir();
             $config = [];
@@ -141,7 +143,7 @@ class DotEnvConfiguration
     public function __construct(string $value, $ctrl = null)
     {
         self::_loadingEnvDev($this->m_refkey, $ctrl);
-        $this->m_refkey || igk_die('loading environment failed');
+        $this->m_refkey || igk_die('loading environment failed - ['.$value.'] ');
         $this->key = $value;
     }
     /**
@@ -240,11 +242,12 @@ class DotEnvConfiguration
     }
     /**
      * to string
-     * @return mixed 
+     * @return ?string 
      */
     public function __toString(): string
     {
-        return $this->getValue($this->key, null);
+        $r = $this->getValue($this->key, null);
+        return (string)$r;
     }
     /**
      * 

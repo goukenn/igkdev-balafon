@@ -11,6 +11,7 @@ use IGK\Manager\ApplicationControllerManager;
 use IGK\System\Diagnostics\Benchmark;
 use IGKException;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
+use IGK\System\Exceptions\EnvironmentArrayException;
 use ReflectionException;
 
 /**
@@ -86,7 +87,7 @@ class ConfigControllerRegistry
     */
     public static function Register(string $class, $name = null)
     {
-        if (is_subclass_of($class, ConfigControllerBase::class)) {
+        if (is_subclass_of($class, ConfigControllerBase::class)) { 
             $key = $name ? $name : $class;
             igk_environment()->setArray(self::LOADED_CONFIG_CTRL, $key, $class);
             return true;

@@ -15,14 +15,14 @@ trait RedirectHelperActionTrait
 {
     /**
      * Path to redirect.
-     * @var mixed
+     * @var bool|false
      */
-    public $redirect;
+    var $redirect = false;
     /**
      * Path to redirect coder.
      * @var mixed
      */
-    public $redirectCode;
+    var $redirectCode;
     /**
      * set the redirect
      * @param string $path

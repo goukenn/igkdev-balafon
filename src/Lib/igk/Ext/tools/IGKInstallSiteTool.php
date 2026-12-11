@@ -7,35 +7,40 @@
 // @company: IGKDEV
 // @mail: c.bondje.doue@igkdev.com
 // @url: https://www.igkdev.com
+
+use IGK\Controllers\BaseController;
 use IGK\Controllers\ToolControllerBase;
 use IGK\Helper\IO;
+use IGK\System\Configuration\Controllers\ConfigControllerBase;
 use IGK\System\Installers\InstallerUtils;
 use IGK\System\IO\StringBuilder;
-
+use function igk_resources_gets as __;
 /**
 * Represent IGKInstallSiteTool class
 */
 class IGKInstallSiteTool extends ToolControllerBase{
+    public function getIsAvailable(){
+        return false;
+    }
     /**
     * auto generate doc.
-    */    public function doAction(){
+    */    
+    public function doAction(){
         $frame=igk_html_frame($this, "tool.installsite");
         $d=$frame->getBoxContent();
         $d->clearChilds();
         $d["class"]="google-Roboto";
         $frm=$d->addForm();
         $frm["action"]=$this->getUri("install");
-        $frm->addSectionTitle(4)->Content="Install Site ";
+        $frm->addSectionTitle(4)->Content= __("Install Site");
         $frm->addInput("dir", "text")->setAttribute("placeholder", "target directory");
         $frm->addInput("btn.submit", "submit");
         $frm->addInput("frame", "hidden", 1);
         igk_html_form_initfield($frm);
         $frame->renderAJX();
     }
-    /**
-    * auto generate doc.
-    */    public function getIsAvailable(){
-        return true;
+    public function getConfigGroup(){
+        return "administration";
     }
     /**
     * install site
@@ -69,4 +74,18 @@ class IGKInstallSiteTool extends ToolControllerBase{
             igk_ajx_replace_uri(igk_server()->HTTP_REFERER);
         }
     }
+    /**
+     * 
+     * @return BaseController 
+     */
+    public function View():BaseController{
+         $t=$this->getTargetNode(); 
+        if(!$this->getIsVisible()){
+            $t->remove();
+            return $this;
+        }
+        $this->doAction();
+        return $this;
+    }
+    
 }

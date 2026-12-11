@@ -63,14 +63,15 @@ final class IGKGoogleConfigurationSetting extends ConfigControllerBase{
 		$cnf = $this->ConfigNode;
 		$box = $cnf->addPanelBox();
 		$box->div()->setClass("igk-title-4")->setStyle("line-height:1; margin-bottom:1em")->Content = __("Google Settings");
-		$frm = $box->div()->addForm();
-		$frm["action"] = $this->getUri("storeApiKey");
-		$frm->add("label")->Content = __("API KEY");
-		$frm->addInput("clApiKey", "text", igk_google_apikey())
-		->setClass('igk-form-control igk-form-input-pwd')
-		->setAttribute("placeholder", __("google api key"));
-		$frm->addActionBar()->addInput("btn.valid", "submit", __("Update"))
-		->setClass("igk-btn-primary");
+		$box->div()->content = __('please use .env configuration to setup your api key');
+		// $frm = $box->div()->addForm();
+		// $frm["action"] = $this->getUri("storeApiKey");
+		// $frm->add("label")->Content = __("API KEY");
+		// $frm->addInput("clApiKey", "text", igk_google_apikey())
+		// ->setClass('igk-form-control igk-form-input-pwd')
+		// ->setAttribute("placeholder", __("google api key"));
+		// $frm->addActionBar()->addInput("btn.valid", "submit", __("Update"))
+		// ->setClass("igk-btn-primary");
 	}
 	/**
 	 * Stores the submitted Google API key in the application configuration.

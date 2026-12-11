@@ -4,6 +4,8 @@
 // @date: 20220803 13:48:57
 // @desc: 
 namespace IGK\System\Configuration\Controllers;
+
+use igk;
 use IGK\Controllers\BaseController;
 use IGK\Database\DbColumnInfo;
 use IGK\Helper\Activator;
@@ -122,7 +124,7 @@ final class MenuController extends ConfigControllerBase
         $pile = array();
         $path = "";
         $m = null;
-        $ul = null;
+        $ul = $q = null;
         while ((igk_count($cp) > 0) && ($q = (object)array(
             "c" => array_shift($cp),
             "key" => array_shift($keys),
@@ -335,20 +337,22 @@ final class MenuController extends ConfigControllerBase
                     $v_ctab = array_merge($v_ctab, $cm);
                 }
             }
-        }
+        }  
         $c_array = (object)[
             "data"=> & $v_ctab
         ];
-        igk_hook(IGKEvents::FILTER_CONFIG_MENU, [$c_array] );
+        igk_hook(IGKEvents::FILTER_CONFIG_MENU, ['filter'=> $c_array] );
         $v_sortByDisplayText = array(MenuItem::class, "SortMenuByDisplayText");
         $v_configTargetNode = igk_create_node("div");
         $v_configTargetNode["class"] = "igk-config-menu-font google-Roboto";
         $v_configTargetNode->Index = -9999;
         $v_configTargetNode->clearChilds();
         $div = $v_configTargetNode->li()->div();
-        $ul = $div->add("ul");
+        $ul = $div->add("ul")->setClass('global-menu');
         $this->_initConfigMenu($v_CPages, $ctab, $ul, false);
         igk_usort($v_ctab, $v_sortByDisplayText);
+
+        igk_hook(ConfigureLayout::FILTER_MENU_ITEMS, ['filter'=>& $v_ctab]);
         $this->_initConfigMenu($v_CPages, $v_ctab, $v_configTargetNode->li()->ul(), true);
         $v_configTargetNode->balafonjs()->Content = <<<EOF
 ns_igk.readyinvoke('igk.configmenu.init', ns_igk.getParentScript());
@@ -791,11 +795,13 @@ EOF;
             return;
         $m = igk_getr("menu");
         $c = false;
+        $n = null;
         foreach ($m as  $n) {
             $n = strtoupper($n);
             if (isset($this->m_customMenu[$n])) {
                 unset($this->m_customMenu[$n]);
                 $c = true;
+                break;
             }
         }
         if ($c) {
@@ -803,7 +809,7 @@ EOF;
             $this->_ReLoadMenu();
             igk_notifyctrl()->addMsg("menu " . $n . " removed");
         } else {
-            igk_notifyctrl()->addError("menu " . $n . " not removed");
+            igk_notifyctrl()->addError("menu not removed");
         }
         igk_navtocurrent();
     }
@@ -903,7 +909,8 @@ EOF;
     * @param mixed $t
     */
     public function MenuConfig($t)
-    {
+    { 
+
         $v_mdiv = $t->div();
         $v_mdiv["class"] = "alignt marg4";
         $frm = $v_mdiv->addForm();

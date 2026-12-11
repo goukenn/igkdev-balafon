@@ -10,6 +10,7 @@
 
 /** @var string $docType */
 /** @var string $currentLang */
+/** @var string $title */
 ?>
 <!DOCTYPE <?= $docType ?> >
 <html lang="<?= $currentLang ?>" >
@@ -21,5 +22,5 @@ igk_hook("html_head");
 </head>
 <body>
 <?php
-igk_hook("html_body");
+igk_hook(IGKEvents::HOOK_HTML_BODY);
 ?></body></html>

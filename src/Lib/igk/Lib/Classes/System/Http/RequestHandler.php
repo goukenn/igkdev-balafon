@@ -11,7 +11,9 @@ use IGKApp;
 use IGKApplicationBase;
 use IGKException;
 use IGK\Helper\StringUtility as IGKString;
+use IGK\System\Configuration\Controllers\ConfigControllerRegistry;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
+use IGK\System\Exceptions\EnvironmentArrayException;
 use IGK\System\Html\HtmlRenderer;
 use IGKApplication;
 use IGKEvents;
@@ -185,6 +187,7 @@ class RequestHandler
      */
     public function handle_ctrl_request_uri($u = null, $defaultBehaviour = 1)
     {
+
         if (igk_environment()->handle_ctrl_request){
             return 1;
         }
@@ -194,11 +197,12 @@ class RequestHandler
         $f = igk_getr("f"); 
         $app = igk_app();
         if ($c && $f) {
+                
             $f = str_replace("-", "_", $f);
             $arg = array();
             $args = igk_getquery_args($u);
             $arg = igk_io_arg_from($f);
-            $ctrl = igk_getctrl($c, false); // + | ?? igk_template_create_ctrl($c); 
+            $ctrl = igk_getctrl($c, false); // + | ?? igk_template_create_ctrl($c);  
             if (!$ctrl) {
                 return null;
             }
@@ -225,6 +229,7 @@ class RequestHandler
                 igk_environment()->set(IGK_ENV_INVOKE_ARGS, $args);
                 self::getInstance()->m_ctrl_request = $ctrl->getUri($f);
                 $response = null;
+           
                 if (is_array($arg))
                     $response = call_user_func_array(array($ctrl, $f), $arg);
                 else {

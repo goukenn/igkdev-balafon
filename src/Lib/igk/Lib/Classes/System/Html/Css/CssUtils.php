@@ -1217,6 +1217,9 @@ abstract class CssUtils
         ?HtmlDocTheme  $theme = null,
         ?string $theme_name = null
     ) {
+        if (is_null($theme)){
+            $theme = new HtmlDocTheme();
+        }
         $context = \IGK\Css\CSSContext::Init($ctrl, $theme);
         require_once __DIR__ . "/theme_functions.php";
         $xsm_screen = $theme->getMedia(HtmlDocThemeMediaType::XSM_MEDIA);
@@ -1274,7 +1277,10 @@ abstract class CssUtils
         $src = ob_get_contents();
         ob_end_clean();
         if ($src) {
-            if ($bcss_handler = FileHandler::GetFileHandlerFromExtension(Constants::BCSS_EXTENSION)) {
+            if ($bcss_handler = FileHandler::GetFileHandlerFromExtension(Constants::BCSS_EXTENSION)) {                
+                 if (is_array($bcss_handler)){
+                    $bcss_handler = igk_getv($bcss_handler, 0);
+                } 
                 $src = $bcss_handler->transform($src);
             }
             $theme[] = $src;

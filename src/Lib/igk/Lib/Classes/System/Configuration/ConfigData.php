@@ -34,7 +34,7 @@ class ConfigData implements ISysConfigurationData
     /**
      * filter to get all settings
      */
-    const FILTER_ALL_SETTINGS = IGKEvents::FILTER_SCHEME .'/config-data/allsettings';
+    const FILTER_ALL_SETTINGS = IGKEvents::FILTER_SCHEME . '/config-data/allsettings';
     /**
      * configuration controller
      * @var mixed
@@ -57,11 +57,12 @@ class ConfigData implements ISysConfigurationData
     private $m_extra;
     /**
      * auto generate doc.
-     * @param mixed $conffile
+     * @param string $conffile
      * @param mixed $configCtrl
      * @param mixed $entries
      * @param ?array $extra
-     */    public function __construct($conffile, $configCtrl, $entries, ?array $extra = null)
+     */
+    public function __construct($conffile, $configCtrl, $entries, ?array $extra = null)
     {
         $this->m_confile = $conffile;
         $this->m_configCtrl = $configCtrl;
@@ -186,13 +187,15 @@ class ConfigData implements ISysConfigurationData
     }
     /**
      * auto generate doc.
-     */    public function getEntries()
+     */
+    public function getEntries()
     {
         return $this->m_configEntries;
     }
     /**
      * auto generate doc.
-     */    public function getEntriesKeys()
+     */
+    public function getEntriesKeys()
     {
         return array_keys($this->m_configEntries);
     }
@@ -248,7 +251,8 @@ class ConfigData implements ISysConfigurationData
     }
     /**
      * auto generate doc.
-     */    public function SortByKeys()
+     */
+    public function SortByKeys()
     {
         $keys = array_keys($this->m_configEntries);
         sort($keys);
@@ -317,27 +321,55 @@ class ConfigData implements ISysConfigurationData
     /**
      * init load module 
      * @param mixed $conf 
-     * @return void 
+     * @return array 
      */
     private static function _InitmoduleConfigs($conf)
-    { 
+    {
+        $extra_module_settings = [];
         foreach (igk_get_modules() as $inf) {
             $mod = igk_get_module($inf->name);
             $path = Path::Combine($mod->getDeclaredDir(), IGK_CONF_FOLDER, self::ModuleConfigFile);
-            if (igk_io_file_exists($path, true)) {
-                $setting = include $path;
-                if ($setting) {
-                    $name = $mod->getName();
-                    array_map(function ($a) use ($conf, $name, &$setting) {
-                        // Logger::info(implode(' - ', ['setting for ', $name, $a]));
-                        $k = $name . '.' . $a;
-                        if (!$conf->__isset($k)) {
-
-                            $p = igk_getv($setting, $a);
-                            $conf->{$k} = igk_getv($p, 'default');
-                        }
-                    }, array_keys($setting));
-                }
+            self::LoadExtraModulePropertiesFromFile($conf, $mod->getName(), $extra_module_settings, $path);
+            // if (igk_io_file_exists($path, true)) {
+            //     $setting = include $path;
+            //     if ($setting) {
+            //         $name = $mod->getName();
+            //         array_map(function ($a) use ($conf, &$extra_module_settings, $name, &$setting) {
+            //             // Logger::info(implode(' - ', ['setting for ', $name, $a]));
+            //             $k = $name . '.' . $a;
+            //             if (!$conf->__isset($k)) {
+            //                 $p = igk_getv($setting, $a);
+            //                 $v = igk_getv($p, 'default');
+            //                 $conf->{$k} = $extra_module_settings[$k] =  $v;
+            //             }
+            //         }, array_keys($setting));
+            //     }
+            // }
+        }
+        return $extra_module_settings;
+    }
+    /**
+     * 
+     * @param mixed $conf 
+     * @param string $name 
+     * @param mixed &$extra_module_settings 
+     * @param string $path 
+     * @return void 
+     */
+    public static function LoadExtraModulePropertiesFromFile($conf, string $name, &$extra_module_settings, string $path)
+    {
+        if (igk_io_file_exists($path, true)) {
+            $setting = include $path;
+            if ($setting) {
+                array_map(function ($a) use ($conf, &$extra_module_settings, $name, &$setting) {
+                    // Logger::info(implode(' - ', ['setting for ', $name, $a]));
+                    $k = $name . '.' . $a;
+                    if (!$conf->__isset($k)) {
+                        $p = igk_getv($setting, $a);
+                        $v = igk_getv($p, 'default');
+                        $conf->{$k} = $extra_module_settings[$k] =  $v;
+                    }
+                }, array_keys($setting));
             }
         }
     }
@@ -347,18 +379,35 @@ class ConfigData implements ISysConfigurationData
      * @param string $name 
      * @return string 
      */
-    public static function FmtName($contoller, string $name){
+    public static function FmtName($contoller, string $name)
+    {
         return implode('.', [$contoller->getName(), $name]);
     }
     /**
      * retrieve all system setting keys 
      * @return array 
      */
-    public function getAllSettingKeys(){
-        self::_InitmoduleConfigs($this);
-        igk_hook(self::FILTER_ALL_SETTINGS, []);
+    public function getAllSettingKeys()
+    {
+        $fc_file = Path::Combine(igk_io_cachedir(), '.config-setting-properties.php');
+        if (igk_io_file_exists($fc_file, true)) {
+            $tb = include $fc_file;
+            array_map(function ($t, $k) {
+                $this->{$k} = $t;
+            }, $tb, array_keys($tb));
+            $tb = array_keys($this->m_configEntries);
+            sort($tb);
+            return $tb;
+        }
+        $extra = self::_InitmoduleConfigs($this);
+        igk_hook(self::FILTER_ALL_SETTINGS, ['filter' => $extra]);
         $r = $this->getEntriesKeys();
         sort($r);
+        igk_io_w2file($fc_file, igk_cache_array_content(
+            igk_map_array_to_str($extra, true),
+            $fc_file,
+            'extra properties with default value'
+        ));
         return $r;
     }
 }

@@ -926,7 +926,7 @@ abstract class ModelEntryExtension
      * @throws ArgumentTypeNotValidException 
      * @throws ReflectionException 
      */
-    public static function factory(ModelBase $model, int $count,  ?string $class_name = null)
+    public static function factory(ModelBase $model, int $count, ?string $class_name = null)
     {
         $cl = $class_name ?? $model->getFactory();
         if (class_exists($cl)) {

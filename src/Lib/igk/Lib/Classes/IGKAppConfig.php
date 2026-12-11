@@ -168,7 +168,10 @@ final class IGKAppConfig extends IGKObject {
         }      
         $this->m_datas = new ConfigData($fullpath, $this, $this->m_configEntries, $extra);
         date_default_timezone_set( igk_getv($this->m_datas, 'date_time_zone', "Europe/Brussels")); 
-        $db_name = $this->m_datas->db_name; 
+        igk_reg_hook(IGKEvents::HOOK_AFTER_INIT_APP, function(){
+            //igk_wln_e('application boot');
+            $this->m_datas->getAllSettingKeys();
+        });
     }
     /**
     * update cache

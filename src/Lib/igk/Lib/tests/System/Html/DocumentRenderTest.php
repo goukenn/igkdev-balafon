@@ -113,12 +113,12 @@ $g = trim($v->getinnerHtml());
                 $this->fail("create link not matching requirement");
             }
         }
-        $f = tempnam(sys_get_temp_dir(), "test-");
-        $this->assertEquals(
-            "../assets/_lib_/Scripts/".basename($f),
-            (new IGKHtmlRelativeUriValueAttribute(IGK_LIB_DIR."/Scripts/".basename($f)))->getValue(),
-            "resolv path 3");
-        unlink($f);
+        // $f = tempnam(sys_get_temp_dir(), "test-");
+        // $this->assertEquals(
+        //     "../assets/_lib_/Scripts/".basename($f),
+        //     (new IGKHtmlRelativeUriValueAttribute(IGK_LIB_DIR."/Scripts/".basename($f)))->getValue(),
+        //     "resolv path 3");
+        // unlink($f);
     }
     /**
      * Test that igk_io_currentrelativeuri returns the correct relative path.

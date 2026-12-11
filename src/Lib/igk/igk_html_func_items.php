@@ -6131,7 +6131,7 @@ if (!function_exists('igk_wtag')) {
 	 */
 	function igk_wtag(string $tagname, string $content)
 	{
-		$n = igk_create_node($tagname);
+		$n = igk_html_host($tagname);
 		$n->text($content);
 		return $n->render();
 	}

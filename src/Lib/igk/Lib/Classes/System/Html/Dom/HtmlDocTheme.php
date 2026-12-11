@@ -660,7 +660,7 @@ final class HtmlDocTheme extends IGKObjectGetProperties implements
      * @param ?ICssResourceResolver $resourceResolver
      * @param ICssStyleContainer $systheme style container
      */
-    private function _get_css_def(IGKHtmlDoc $doc, $minfile = false, $themeexport = false, ?ICssResourceResolver $resourceResolver = null,  ?ICssStyleContainer $systheme = null)
+    private function _get_css_def(IGKHtmlDoc $doc, $minfile = false, $themeexport = false, ?ICssResourceResolver $resourceResolver = null, ?ICssStyleContainer $systheme = null)
     {
         $lineseparator = $minfile ? IGK_STR_EMPTY  : IGK_LF;
         $out = IGK_STR_EMPTY;

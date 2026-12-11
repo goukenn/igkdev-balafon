@@ -25,6 +25,7 @@ use IGKOb;
 use IGKValidator;
 use stdClass;
 use function igk_resources_gets as __;
+use function igk_html_host as _h;
 
 /**
  * configuration , controller and article controller page
@@ -49,7 +50,9 @@ final class ControllerAndArticlesController extends ConfigControllerBase
     private function __updateview($ctrl)
     {
         if ($ctrl && $ctrl->getIsVisible()) {
-            if (($this->CurrentPageFolder == IGK_CONFIG_PAGEFOLDER) && igk_reflection_class_extends(get_class($ctrl), IGKConfigCtrlBase::class))
+            if (($this->CurrentPageFolder == IGK_CONFIG_PAGEFOLDER) && igk_reflection_class_extends(get_class($ctrl),
+                ConfigControllerBase::class
+             ))
                 $ctrl->showConfig();
             else
                 $ctrl->View();
@@ -440,8 +443,8 @@ final class ControllerAndArticlesController extends ConfigControllerBase
         $dv["class"] = "+c-opts";
         $bar = $dv->actionbar()->setClass('dispflex')->setStyle('justify-content: over; width:100%');
         $groups = $bar->actiongroup()->setClass('edition');
-        HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_add_ctrl_frame_ajx")), "add_16x16")->setClass("igk-btn");
-        HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_edit_ctrl_ajx")), "edit_16x16")->setClass("igk-btn");
+        // HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_add_ctrl_frame_ajx")), "add_16x16")->setClass("igk-btn");
+        // HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_edit_ctrl_ajx")), "edit_16x16")->setClass("igk-btn");
         HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_edit_ctrl_properties_ajx")), "setting_16x16")->setClass("igk-btn");
         if ($ctrl->CanEditDataTableInfo) {
             HtmlUtils::AddImgLnk($bar, igk_js_post_frame($this->getUri("ca_edit_db_ajx")), "ico_db_16x16")->setClass("igk-btn");
@@ -453,7 +456,7 @@ final class ControllerAndArticlesController extends ConfigControllerBase
         ]);
         $groups = $bar->actiongroup();
         if (class_exists(\ZipArchive::class)) {
-            $btn = igk_html_installer_button($groups, IGK\System\Installers\IGKBalafonProjectInstaller::class, __("Update Project"), "/update?controller=" . urlencode(get_class($ctrl)));
+            $btn = igk_html_installer_button($groups, "IGK\\System\\Installers\\IGKBalafonProjectInstaller", __("Update Project"), "/update?controller=" . urlencode(get_class($ctrl)));
         }
         HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_ctrl_drop")), "drop_16x16")
             ->setClass("igk-btn");
@@ -471,7 +474,7 @@ final class ControllerAndArticlesController extends ConfigControllerBase
         $row = $t->addRow();
         $this->_view_ctrl_EditCtrl($row->addCol("igk-col-3-3")->setId("edit_ctrl"));
         $v_dv = $row->addCol("igk-col-3-3")->div()->setClass("cnf-edit-view-result igk-row");
-        $this->_viewCtrlEditResult($v_dv);
+        // $this->_viewCtrlEditResult($v_dv);
         if (igk_get_defaultwebpagectrl() == null) {
             $_dv = $row->addCol("igk-col-3-3")->div();
             $_box = $_dv->addActionBar();
@@ -487,7 +490,7 @@ EOF;
     * @return mixed
     */
     private function _viewCtrlEditResult($v_dv)
-    {
+    { 
         if (!($c = $this->SelectedController))
             return;
             $txb = $v_dv->addCol("igk-col-3-3")->addColViewBox()->addComponent(
@@ -1956,8 +1959,10 @@ JS;
     {
         $data = [];
         $this->SelectedController = igk_getr("n");
-        $n = igk_create_node("div");
-        $this->_viewCtrlEditResult($n);
+        
+        
+        $n = igk_create_node('div')->setClass('ctrl-view');
+       // $this->_viewCtrlEditResult($n);
         $data["select_result"] = $n->render();
         $n = igk_create_node("col")->setClass("igk-col-3-3")->setId("edit_ctrl");
         $this->_view_ctrl_EditCtrl($n);
@@ -2126,6 +2131,10 @@ JS;
         $v_c = igk_str_encode_to_utf8(igk_html_unscape(igk_getr("clContent"), IGK_STR_EMPTY));
         $v_frame = igk_getr("clframe");
         $ctrl = igk_getctrl($this->SelectedController, false);
+        /**
+         * @var mixed
+         */
+        $error = null;
         if (igk_php_check_and_savescript($f, $v_c, $error, $code) == false) {
             $this->ca_edit_view($v_c, count($error) . "update_ctrl::failed: code : " . $code . " " . implode("<br />", $error), true);
         } else {
@@ -2154,7 +2163,7 @@ JS;
             $v_tabc = $dv->addComponent($this, HtmlComponents::AJXTabControl, "tab", 1);
             $v_tabc->clearChilds();
             $g = $this->getParam(__CLASS__ . "://tabselected", 1);
-            $h = array("controller");
+            $h = ["controller"];
             foreach ($h as $k => $v) {
                 $r = $k + 1;
                 $v_tabc->addTabPage(__("tab." . $v), $this->getUri("ca_tabv_ajx&g={$r}"), 0);

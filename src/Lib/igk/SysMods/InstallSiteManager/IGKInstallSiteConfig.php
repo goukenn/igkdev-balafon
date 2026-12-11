@@ -20,13 +20,19 @@ class IGKInstallSiteConfig extends ConfigControllerBase
     * Constant: ref name.
     * @var mixed
     */
-    const REF_NAME = "{31f1fa34-33ef-a96c-08c8-f15dc54fadef}";
+    const REF_NAME = "{31F1FA34-33EF-A96C-08C8-F15DC54FADEF}";
+	public function getIsAvailable(){
+		return true;
+	}
+	 public function getIsConfigPageAvailable(){ 
+        return true;
+    }
     /**
     * Returns Name.
     * @return string
     */
     public function getName(): string{
-		return  self::REF_NAME;
+		return self::REF_NAME;
 	}
     /**
     * Installs.
@@ -62,13 +68,7 @@ class IGKInstallSiteConfig extends ConfigControllerBase
 	{
 		parent::__construct();
 	}
-    /**
-    * Sets Config.
-    * @param mixed $c
-    */
-    public function setConfig($c)
-	{
-	}
+    
     /**
     * Returns Config Page.
     */
@@ -86,24 +86,24 @@ class IGKInstallSiteConfig extends ConfigControllerBase
     /**
     * Returns Is Config Page Available.
     */
-    public function getIsConfigPageAvailable()
-	{
-		return !igk_io_is_subdir(igk_io_applicationdir(), IGK_LIB_DIR);
-	}
+    // public function getIsConfigPageAvailable()
+	// {
+	// 	return !igk_io_is_subdir(igk_io_applicationdir(), IGK_LIB_DIR);
+	// }
     /**
     * Initializes Config Menu.
     */
-    public function initConfigMenu()
-	{
-		return [
-			new MenuItem(
-				"installsite",
-				__("install site"),
-				$this->getUri("showConfig"),
-				30, null, "administration"
-			)
-		];
-	}
+    // public function initConfigMenu()
+	// {
+	// 	return [
+	// 		new MenuItem(
+	// 			"installsite",
+	// 			__("install site"),
+	// 			$this->getUri("showConfig"),
+	// 			30, null, "administration"
+	// 		)
+	// 	];
+	// }
     /**
     * View.
     * @return BaseController
@@ -137,5 +137,9 @@ class IGKInstallSiteConfig extends ConfigControllerBase
 		$_ac_bar = $form->addActionBar();
 		$_ac_bar->addInput("btn.send", "submit", __("Install"));
 		return $this;
+	}
+	public function showConfig()
+	{		
+		return parent::showConfig();
 	}
 }

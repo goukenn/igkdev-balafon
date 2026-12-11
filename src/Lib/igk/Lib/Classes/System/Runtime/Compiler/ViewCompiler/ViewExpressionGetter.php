@@ -36,7 +36,7 @@ class ViewExpressionGetter extends ViewExpressionBase{
     * @param mixed $args
     */
     public function eval($src, $args){
-        $src = "return ".rtrim($src,';').";";
+        $src = 'return '.rtrim($src,';').";";
         return call_user_func_array($this->listener, func_get_args());
     }
     /**
