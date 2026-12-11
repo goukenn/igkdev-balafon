@@ -24371,12 +24371,12 @@ function igk_sys_zip_project($controller, $path, $exclude_regex = null, $author 
     if ($zip->open($path, ZIPARCHIVE::CREATE | ZipArchive::OVERWRITE)) {
         $g = is_string($controller) ? $controller : $controller->getDeclaredDir();
         $prjname = is_string($controller) ? basename($g) :
-            igk_str_snake(basename(igk_dir(get_class($controller))));
+        igk_str_snake(basename(igk_dir(get_class($controller))));
         igk_zip_dir($g, $zip, $prjname, $ignore);
         $manifest = igk_create_xmlnode("manifest");
         $manifest["xmlns"] = "https://schema.igkdev.com/project";
         $manifest["appName"] = IGK_PLATEFORM_NAME . "/" . $prjname;
-        $manifest->add("version")->Content = $controller->Configs->get("version", "1.0");
+        $manifest->add("version")->Content = $controller->version() ?? "1.0";
         $manifest->add("author")->Content = $author;
         $manifest->add("date")->Content = date("Ymd His");
         if ($manifestOptions) {
@@ -24389,6 +24389,28 @@ function igk_sys_zip_project($controller, $path, $exclude_regex = null, $author 
         return true;
     }
     return false;
+}
+
+/**
+ * 
+ * @param string $dir 
+ * @param mixed $zip 
+ * @param 'C.A.D. BONDJE DOUE' $author 
+ * @return void 
+ */
+function igk_sys_zip_module(string $module_name, string $dir, $zip, ?string $ignore = null, $author = IGK_AUTHOR){
+        // write module manifest 
+        $manifest = igk_create_xmlnode("manifest");
+        $manifest["xmlns"] = "https://schema.igkdev.com/project";
+        $manifest["appName"] = IGK_PLATEFORM_NAME;
+        $manifest["type"] = 'module';
+        $manifest["type"] = 'module';
+        $manifest->add("version")->Content = "1.0";
+        $manifest->add("author")->Content = $author;
+        $manifest->add("date")->Content = date("Ymd His");        
+        $zip->addFromString("manifest.xml", $manifest->render());
+
+         igk_zip_dir($dir, $zip, $module_name, $ignore);
 }
 /**
  * activate the current template

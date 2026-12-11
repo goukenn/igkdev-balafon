@@ -63,3 +63,6 @@ $l["This is not the address of a GitHub repository."] = "Dit is geen adres van e
 $l["The branch or tag is not valid."] = "De branch of tag is niet geldig.";
 $l["Repository, branch or tag not found on GitHub (a private repository cannot be installed)."] = "Repository, branch of tag niet gevonden op GitHub (een privérepository kan niet worden geïnstalleerd).";
 $l["The download from GitHub failed."] = "De download van GitHub is mislukt.";
+$l["The folder of the archive does not match the name of the module: {0}"] = "De map in het archief komt niet overeen met de naam van de module: {0}";
+$l["The archive does not hold these installed modules: {0}. Uninstall them first."] = "Het archief bevat deze geïnstalleerde modules niet: {0}. Verwijder die eerst.";
+$l["Included modules: {0}"] = "Inbegrepen modules: {0}";

@@ -119,26 +119,36 @@ class ModulePackage
     }
 
     /**
-     * writes the zip of a module, under a top folder; the modules it contains are left out
+     * ignore file s
+     * @return string 
+     */
+    public static function IngoreFileSpecification(){
+        return "/\/(temp|node_modules)$|\.(balafon|Caches|vscode|env(\.(local|production|ops))?|phpunit|git(ignore)?|gkds|DS_Store|phpunit\.result\.cache)$/";
+    }
+    /**
+     * writes the zip of a module (igk_sys_zip_module): manifest.xml, then the module under its full name, with the modules
+     * it contains
      */
     public function archive(string $name, string $zipPath): void
     {
         $dir = $this->dir($name);
-        $nested = array_map(function ($n) use ($name) {
-            return substr($n, strlen($name) + 1) . '/';
-        }, $this->nested($name));
+        // $nested = array_map(function ($n) use ($name) {
+        //     return substr($n, strlen($name) + 1) . '/';
+        // }, $this->nested($name));
         $zip = new \ZipArchive();
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             throw new ModulePackageException('The archive could not be created.');
         }
-        foreach (self::files($dir) as $rel => $abs) {
-            foreach ($nested as $n) {
-                if (strpos($rel, $n) === 0) {
-                    continue 2;
-                }
-            }
-            $zip->addFile($abs, basename($name) . '/' . $rel);
-        }
+        igk_sys_zip_module($name, $dir, $zip, self::IngoreFileSpecification());
+        // igk_sys_zip_project()
+        // foreach (self::files($dir) as $rel => $abs) {
+        //     foreach ($nested as $n) {
+        //         if (strpos($rel, $n) === 0) {
+        //             continue 2;
+        //         }
+        //     }
+        //     $zip->addFile($abs, basename($name) . '/' . $rel);
+        // }
         if (!@$zip->close()) {
             throw new ModulePackageException('The archive could not be created.');
         }
@@ -188,9 +198,10 @@ class ModulePackage
 
     /**
      * Installs a module from an archive: the module is the folder of the archive that holds balafon.module.json (the root, or
-     * a sub folder as in a GitHub archive) and the `name` of that file says where it goes.
+     * a sub folder as in a GitHub archive) and the `name` of that file says where it goes. In an archive of
+     * igk_sys_zip_module the folder is the name. The modules it contains are installed with it.
      * @param bool $replace replace the module when it is already installed
-     * @return array{name:string,version:string,backup:string} backup is '' for a new module
+     * @return array{name:string,version:string,backup:string,nested:string[]} backup is '' for a new module, nested: names of the modules it contains
      */
     public function install(string $zipPath, bool $replace = false): array
     {
@@ -200,7 +211,7 @@ class ModulePackage
         }
         $stage = dirname($this->root) . '/' . self::BACKUP . '/.install-' . bin2hex(random_bytes(6));
         try {
-            [$top, $entries] = $this->inspect($zip);
+            [$top, $entries, $inner] = $this->inspect($zip);
             $m = json_decode((string) $zip->getFromName($top . self::MANIFEST), true);
             $text = function ($k) use ($m) {
                 return is_array($m) && is_scalar($m[$k] ?? null) ? trim((string) $m[$k]) : '';
@@ -209,6 +220,16 @@ class ModulePackage
             // author and version: the core does not list a module without them
             if (!self::validName($name) || $text('version') === '' || !isset($m['author'])) {
                 throw new ModulePackageException('balafon.module.json must give a valid name, a version and an author.');
+            }
+            if (self::isModuleArchive($zip) && $top !== $name . '/') {
+                throw new ModulePackageException('The folder of the archive does not match the name of the module: {0}', $name);
+            }
+            $nested = [];
+            foreach ($inner as $n) {
+                $n = $name . '/' . $n;
+                if (self::validName($n)) {
+                    $nested[] = $n;
+                }
             }
             $target = $this->root . '/' . $name;
             $exists = file_exists($target) || is_link($target);
@@ -220,8 +241,9 @@ class ModulePackage
                     throw new ModulePackageException('The module {0} is already installed. Tick "Replace" to update it.', $name);
                 }
                 $this->dir($name);
-                if ($l = $this->nested($name)) {
-                    throw new ModulePackageException('This module contains other modules: {0}. Uninstall them first.', implode(', ', $l));
+                // the folder is replaced as a whole: a module it holds must be in the archive too, or it would be lost
+                if ($l = array_diff($this->nested($name), $nested)) {
+                    throw new ModulePackageException('The archive does not hold these installed modules: {0}. Uninstall them first.', implode(', ', $l));
                 }
             }
             // the parent folders must not go through a link that leaves the modules folder
@@ -239,7 +261,7 @@ class ModulePackage
                 }
                 throw new ModulePackageException('The module could not be written to the modules folder.');
             }
-            return ['name' => $name, 'version' => $text('version'), 'backup' => $backup];
+            return ['name' => $name, 'version' => $text('version'), 'backup' => $backup, 'nested' => $nested];
         } finally {
             $zip->close();
             self::erase($stage);
@@ -248,7 +270,8 @@ class ModulePackage
 
     /**
      * checks every entry of the archive and finds the module in it
-     * @return array{0:string,1:string[]} folder of the module in the archive ('' or 'a/b/'), files of that folder
+     * @return array{0:string,1:string[],2:string[]} folder of the module in the archive ('' or 'a/b/'), files of that folder,
+     * folders of the modules it contains (relative to it)
      */
     private function inspect(\ZipArchive $zip): array
     {
@@ -293,7 +316,24 @@ class ModulePackage
             return strncmp($n, $top, strlen($top)) === 0
                 && !preg_match('#(^|/)(\.git|__MACOSX|\.DS_Store)(/|\z)#', substr($n, strlen($top)));
         }));
-        return [$top, $files];
+        $inner = [];
+        foreach ($files as $n) {
+            $n = substr($n, strlen($top));
+            if (basename($n) === self::MANIFEST && $n !== self::MANIFEST) {
+                $inner[] = dirname($n);
+            }
+        }
+        return [$top, $files, $inner];
+    }
+
+    /**
+     * true for an archive of igk_sys_zip_module: its root holds a manifest.xml of type `module`
+     */
+    private static function isModuleArchive(\ZipArchive $zip): bool
+    {
+        $src = $zip->getFromName('manifest.xml', 65536);
+        $xml = $src ? @simplexml_load_string($src, \SimpleXMLElement::class, LIBXML_NONET) : false;
+        return $xml && (string) $xml['type'] === 'module';
     }
 
     private function extract(\ZipArchive $zip, string $top, array $files, string $to): void

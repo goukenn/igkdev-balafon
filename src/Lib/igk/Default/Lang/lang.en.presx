@@ -619,3 +619,6 @@ $l["This is not the address of a GitHub repository."] = "This is not the address
 $l["The branch or tag is not valid."] = "The branch or tag is not valid.";
 $l["Repository, branch or tag not found on GitHub (a private repository cannot be installed)."] = "Repository, branch or tag not found on GitHub (a private repository cannot be installed).";
 $l["The download from GitHub failed."] = "The download from GitHub failed.";
+$l["The folder of the archive does not match the name of the module: {0}"] = "The folder of the archive does not match the name of the module: {0}";
+$l["The archive does not hold these installed modules: {0}. Uninstall them first."] = "The archive does not hold these installed modules: {0}. Uninstall them first.";
+$l["Included modules: {0}"] = "Included modules: {0}";

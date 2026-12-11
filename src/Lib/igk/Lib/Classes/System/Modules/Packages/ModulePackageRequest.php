@@ -49,7 +49,10 @@ class ModulePackageRequest
             if ($r['backup'] !== '') {
                 $msg .= ' ' . __('Backup of the previous version: {0}', ModulePackage::BACKUP . '/' . basename($r['backup']));
             }
-            return [$r['name'], $msg];
+            if ($r['nested']) {
+                $msg .= ' ' . __('Included modules: {0}', implode(', ', $r['nested']));
+            }
+            return [array_merge([$r['name']], $r['nested']), $msg];
         });
     }
 
@@ -65,7 +68,7 @@ class ModulePackageRequest
                 throw new ModulePackageException('The active dashboard cannot be uninstalled.');
             }
             $backup = $package->uninstall($name, self::manifests());
-            return [$name, __('Module {0} uninstalled. Backup: {1}', $name, ModulePackage::BACKUP . '/' . basename($backup))];
+            return [[$name], __('Module {0} uninstalled. Backup: {1}', $name, ModulePackage::BACKUP . '/' . basename($backup))];
         });
     }
 
@@ -74,6 +77,7 @@ class ModulePackageRequest
      */
     public static function download()
     {
+        $tmp = null;
         $name = (string) igk_getr('name', '');
         $status = 403;
         if (igk_is_conf_connected()) {
@@ -142,17 +146,21 @@ class ModulePackageRequest
      * Updates the caches that depend on the installed modules, and only those: a scan of all the modules or a rebuild of all
      * the caches takes from twenty seconds to more than a minute. The lists are written rather than deleted because a
      * running request may still count on the files.
-     * @param string $name the module that was installed or removed
+     * @param string[] $names the modules that were installed or removed
      */
-    private static function refresh(string $name): void
+    private static function refresh(array $names): void
     {
         $list = igk_get_modules() ?? [];
-        $f = igk_get_module_dir() . '/' . $name . '/' . ModulePackage::MANIFEST;
-        unset($list[$name]);
-        if (is_file($f) && ($m = json_decode((string) file_get_contents($f)))) {
-            $list[$name] = $m;
-            ksort($list);
+        foreach ($names as $name) {
+            $f = igk_get_module_dir() . '/' . $name . '/' . ModulePackage::MANIFEST;
+            unset($list[$name]);
+            $m = is_file($f) ? json_decode((string) file_get_contents($f)) : null;
+            // same condition as the list of the core
+            if ($m && igk_is_valid_module_info($m)) {
+                $list[$name] = $m;
+            }
         }
+        ksort($list);
         if ($cache = ApplicationModules::GetCacheFile()) {
             igk_io_w2file($cache, json_encode($list, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         }
@@ -178,11 +186,11 @@ class ModulePackageRequest
             return ['ok' => false, 'status' => 403, 'message' => __('Request refused: reload the page and try again.')];
         }
         try {
-            [$name, $message] = $operation(self::package());
+            [$names, $message] = $operation(self::package());
         } catch (ModulePackageException $ex) {
             return ['ok' => false, 'status' => 422, 'message' => __($ex->getMessage(), ...$ex->args)];
         }
-        self::refresh($name);
+        self::refresh($names);
         return ['ok' => true, 'status' => 200, 'message' => $message];
     }
 }

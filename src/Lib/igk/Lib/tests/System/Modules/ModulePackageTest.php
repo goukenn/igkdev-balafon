@@ -64,7 +64,7 @@ class ModulePackageTest extends BaseTestCase
         $dir = $this->tmp . '/Modules/x/demo';
         // GitHub layout: a top folder; what is outside of it and .git are ignored
         $r = $p->install($this->zip(['repo-main/balafon.module.json' => $this->manifest('x/demo'), 'repo-main/Lib/a.php' => 'one', 'repo-main/.git/hooks/h' => 'h', 'other.txt' => 'o']));
-        $this->assertSame(['x/demo', '1.0', ''], array_values($r));
+        $this->assertSame(['x/demo', '1.0', '', []], array_values($r));
         $this->assertSame('one', file_get_contents($dir . '/Lib/a.php'));
         $this->assertFalse(is_dir($dir . '/.git'));
         // the downloaded archive can be installed again
@@ -134,12 +134,42 @@ class ModulePackageTest extends BaseTestCase
         $this->refused(function () use ($p) {
             $p->uninstall('../Modules/x/a');
         }, 'not found');
-        // the archive of a module leaves out the modules it contains
+        // the archive of a module holds the modules it contains, under the full name
         $p->archive('x/a', $f = $this->tmp . '/a.zip');
         $z = new \ZipArchive();
         $z->open($f);
-        $this->assertSame([2, false], [$z->numFiles, $z->locateName('a/sub/s.txt')]);
+        $this->assertIsInt($z->locateName('x/a/sub/s.txt'));
+        $this->assertStringContainsString('type="module"', $z->getFromName('manifest.xml'));
+        $z->close();
         $this->assertSame(['x/b'], ModulePackage::dependents('x/a', ['x/b' => ['require' => ['x/a' => '^1.0']], 'x/c' => ['require' => null]]));
+    }
+
+    public function test_module_archive_with_inner_modules()
+    {
+        $p = $this->pkg();
+        $dir = $this->tmp . '/Modules/x/a';
+        $p->install($this->zip(['balafon.module.json' => $this->manifest('x/a'), 'Views/templates/t.phtml' => 't', 'temp/c' => 'c', '.env' => 's', '.env.production' => 's', '.env.sample' => 'e']));
+        $p->install($this->zip(['balafon.module.json' => $this->manifest('x/a/sub'), 's.txt' => 's']));
+        $p->archive('x/a', $zip = $this->tmp . '/a.zip');
+        // a replacement keeps the inner modules that the archive holds
+        $r = $p->install($zip, true);
+        $this->assertSame(['x/a', ['x/a/sub']], [$r['name'], $r['nested']]);
+        $this->assertSame('s', file_get_contents($dir . '/sub/s.txt'));
+        $this->assertSame([true, true, false, false, false, false], array_map(function ($f) use ($dir) {
+            return file_exists($dir . '/' . $f);
+        }, ['Views/templates/t.phtml', '.env.sample', 'temp/c', '.env', '.env.production', 'manifest.xml']));
+        // and is refused when it would lose one
+        $this->refused(function () use ($p) {
+            $p->install($this->zip(['balafon.module.json' => $this->manifest('x/a')]), true);
+        }, 'does not hold');
+        // elsewhere, everything comes back
+        $p->uninstall('x/a/sub');
+        $p->uninstall('x/a');
+        $p->install($zip);
+        $this->assertSame(['x/a/sub'], $p->nested('x/a'));
+        $this->refused(function () use ($p) {
+            $p->install($this->zip(['manifest.xml' => '<manifest xmlns="https://schema.igkdev.com/project" type="module"/>', 'x/other/balafon.module.json' => $this->manifest('x/b')]));
+        }, 'does not match');
     }
 
     public function test_github_address()

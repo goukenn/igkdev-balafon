@@ -70,7 +70,7 @@ class ModuleConfigurationController extends ConfigControllerBase{
 		}
         $t = $this->getTargetNode()->clearChilds();
         $box = $t->panelbox();
-        $box->h1()->Content = __("Modules");
+        $box->h2()->Content = __("Modules");
         $box->div()->notifyhost(self::NOTIFY_KEY);
         $tools = $box->div()->setClass("igk-module-tools");
         $tools->ajxa($this->getUri("module_install_ajx"))->setClass("igk-btn")->Content = __("Install a module");
@@ -86,10 +86,13 @@ class ModuleConfigurationController extends ConfigControllerBase{
             $pan = $t->div();
             $pan->form()->actionbar(function($a){
                 $group = $a->actiongroup()->setClass("floatr");
-                $group->form()->addInput("search_box","text", $this->getParam("module:search"))
-                ->setClass("collapse dispib"); 
-            });
-            $pagination = new Paginator(count($tab));
+                $group->form()
+                ->fields([
+                    'search_box'=>['type'=>'text', 'label_text'=>'', 'value'=>$this->getParam('module:search'),
+                    'placeholder'=>__('search for module'),
+                    'attribs'=>['class'=>'collapse dispib']]
+                ]);
+            });            
             $pan->host(function($t, $tab){
                 $table = $t->table();
                 $table->header("", "Name","Version", "Author", "Description","","");
@@ -128,7 +131,7 @@ class ModuleConfigurationController extends ConfigControllerBase{
     /**
      * send the zip of a module
      */
-    public function module_download(){
+    public function module_download(){        
         ModulePackageRequest::download();
     }
     /**
