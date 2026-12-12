@@ -17,7 +17,9 @@ use IGK\System\Exceptions\EnvironmentArrayException;
 use IGK\System\Exceptions\CssParserException;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
 use IGK\System\IO\Path;
+use IGK\System\Regex\RegexHelper;
 use IGK\System\Regex\Replacement;
+use IGK\System\Text\RegexMatcherUtility;
 use IGKException;
 use ReflectionException;
 
@@ -202,9 +204,16 @@ class SyncProjectCommand extends SyncAppExecCommandBase
                         $controller = $ctrl;
                     }
                     if (!is_null($controller)) {
+                        $tp = $cp = SyncProjectSettings::LocalExcludeRegex();
+                        
+                        if ($excludedir){
+                            $cp = $cp[0]=='/' ? substr(substr($cp,0, strrpos($cp[0], $cp)-1), 1) : $cp;
+                            $vp = RegexHelper::Escape(implode('|', array_keys($excludedir)));
+                            $tp = '/'.implode ('|', [$cp, $vp]).'/'; 
+                        } 
                         $this->_installZipProject(
                             $controller,
-                            Replacement::RegexExpressionFromString(implode("|", array_keys($excludedir))),
+                            $tp, // Replacement::RegexExpressionFromString(implode("|", array_keys($excludedir))),
                             $h,
                             $setting
                         );
@@ -399,7 +408,7 @@ class SyncProjectCommand extends SyncAppExecCommandBase
         * @var mixed $token
         */
         $file = tempnam(sys_get_temp_dir(), "blf");
-        Logger::info("zip project : " . $controller->getName());
+        Logger::info("zip project: " . $controller->getName());
         igk_sys_zip_project($controller, $file, $exclude);
         rename($file, $file .= '.zip');
         $archive = "install_project.zip";

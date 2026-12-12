@@ -104,8 +104,8 @@ class ModuleConfigurationController extends ConfigControllerBase{
                     $tr = $n->tr();
                     $tr->td()->nbsp();
                     $tr->td()->Content = $p->name;                    
-                    $tr->td()->Content = $p->version;                    
-                    $tr->td()->Content = $p->author;                    
+                    $tr->td()->Content = $p->version;
+                    $tr->td()->Content = $this->_getAuthor($p->author);
                     $tr->td()->Content = igk_getv($p, "desc");
                     $q = "&name=" . rawurlencode($p->name);
                     $tr->td()->add("a", ["href" => $this->getUri("module_download" . $q)])->Content = __("Download");
@@ -127,6 +127,18 @@ class ModuleConfigurationController extends ConfigControllerBase{
             $t->panelbox()->Content = __("No modules founds");
         }
         return $t;
+    }
+    /**
+     * 
+     * @param mixed $author 
+     * @return mixed|string 
+     */
+    private function _getAuthor($author){
+        if (!is_string($author)){
+            list($a) = igk_extract($author, 'author');
+            return $a;
+        }
+        return $author;
     }
     /**
      * send the zip of a module

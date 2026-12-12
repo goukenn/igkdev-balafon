@@ -2333,6 +2333,19 @@ if (!function_exists("igk_html_node_form")) {
 		return $c;
 	}
 }
+
+/**
+ * single form action , no content 
+ * @param null|string $action 
+ * @param string $method 
+ * @return HtmlNode 
+ */
+function igk_html_node_form_action(?string $action=null, string $method='POST'){
+	$n = new HtmlNode('form');
+	$n['method'] = $method;
+	$n['action'] = $action;
+	return $n;
+}
 if (!function_exists("igk_html_node_form_post")) {
 	/**
 	 * post urit using data form

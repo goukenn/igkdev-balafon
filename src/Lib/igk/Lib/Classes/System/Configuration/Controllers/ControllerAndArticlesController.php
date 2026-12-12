@@ -319,7 +319,7 @@ final class ControllerAndArticlesController extends ConfigControllerBase
     private function _view_ctrl_EditCtrl($col)
     {
         $frm = $col->addColViewBox()->addForm();
-        $frm["action"] = $this->getUri("ca_drop_controller");
+        $frm["action"] = '';
         igk_html_add_title($frm, "title.controllers");
         $ul = $frm->ul();
         if (igk_count($tab = self::GetSysProject()) > 0) {
@@ -455,11 +455,51 @@ final class ControllerAndArticlesController extends ConfigControllerBase
             'target' => $bar
         ]);
         $groups = $bar->actiongroup();
+        $groups->a($this->getUri("ca_download&ctrl=".rawurlencode($ctrl->getName())))
+                ->setClass('igk-btn')
+                ->content = __('download project');
         if (class_exists(\ZipArchive::class)) {
-            $btn = igk_html_installer_button($groups, "IGK\\System\\Installers\\IGKBalafonProjectInstaller", __("Update Project"), "/update?controller=" . urlencode(get_class($ctrl)));
+            igk_html_installer_button($groups, "IGK\\System\\Installers\\IGKBalafonProjectInstaller", __("Update Project"), "/update?controller=" . urlencode(get_class($ctrl)));
         }
         HtmlUtils::AddImgLnk($groups, igk_js_post_frame($this->getUri("ca_ctrl_drop")), "drop_16x16")
             ->setClass("igk-btn");
+    }
+    protected function ca_download(){
+        if (!igk_is_conf_connected()) {
+            igk_set_header(403);
+            igk_exit();
+        }
+        $ctrl = null;
+        if ($n = igk_getr('ctrl')){
+            $ctrl = igk_getctrl($n, false)  ;
+        }
+        $dir = $ctrl ? (string) $ctrl->getDeclaredDir() : '';
+        if (!$ctrl || $dir === '' || !is_dir($dir) || !class_exists(\ZipArchive::class)) {
+            igk_set_header(400);
+            igk_exit();
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'blf-prj-');
+        $author = igk_configs()->get("author", IGK_AUTHOR);
+        igk_sys_zip_project($ctrl, $tmp, null, $author );
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . self::_ProjectFileName($ctrl->getName()) . '"');
+        header('Content-Length: ' . filesize($tmp));
+        header('Cache-Control: private, no-store');
+        readfile($tmp);
+        @unlink($tmp);
+        igk_exit();
+    }
+    private static function _ProjectFileName( string $name, ?int $time = null): string
+    {
+        $n = trim(preg_replace('/[^A-Za-z0-9._-]+/', '-', $name), '-.');
+        return ($n === '' ? 'project' : $n) . '-' . date('Ymd', $time ?? time()) . '.zip';
+    } 
+    /**
+     * try to drop controller 
+     * @return void 
+     */
+    protected function ca_drop_controller(){
+        igk_dev_wln_e("try to drop controller", __FILE__.":".__LINE__ );
     }
     /**
     * auto generate doc.

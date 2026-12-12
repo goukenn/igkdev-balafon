@@ -5,6 +5,8 @@
 // @desc: download, removal and installation of the modules
 namespace IGK\System\Modules\Packages;
 
+use IGK\System\Console\Commands\Sync\SyncProjectSettings;
+
 /**
  * File operations on one modules folder (no request, no output). Every refusal is a ModulePackageException.
  * Nothing is ever erased: a removed or replaced module is moved to the backup folder, next to the modules folder so that
@@ -123,7 +125,7 @@ class ModulePackage
      * @return string 
      */
     public static function IngoreFileSpecification(){
-        return "/\/(temp|node_modules)$|\.(balafon|Caches|vscode|env(\.(local|production|ops))?|phpunit|git(ignore)?|gkds|DS_Store|phpunit\.result\.cache)$/";
+        return SyncProjectSettings::LocalExcludeRegex(); 
     }
     /**
      * writes the zip of a module (igk_sys_zip_module): manifest.xml, then the module under its full name, with the modules

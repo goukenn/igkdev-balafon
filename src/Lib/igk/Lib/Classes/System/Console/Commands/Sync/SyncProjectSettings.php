@@ -11,6 +11,7 @@ use IGK\System\IO\Path;
 * @package IGK\System\Console\Commands\Sync
 */
 class SyncProjectSettings{
+
     /**
     * Constant: p file.
     * @var mixed
@@ -44,5 +45,12 @@ class SyncProjectSettings{
                 $excludedir = array_merge($excludedir,$v_ignores);
             }
         } 
+    }
+    /**
+     * local exlusion 
+     * @return string 
+     */
+    public static function LocalExcludeRegex(){
+        return  "/(\/(temp|node_modules|package-lock\.json)|\.(balafon|claude|Caches|vscode|env(\.(?!sample$|example$)[^\/]+)?|phpunit|git(ignore)?|gkds|DS_Store|phpunit\.result\.cache))$/";
     }
 }

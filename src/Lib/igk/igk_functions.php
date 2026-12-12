@@ -24355,12 +24355,15 @@ function igk_sys_zip_project($controller, $path, $exclude_regex = null, $author 
         return false;
     }
     $pdir =  $g = is_string($controller) ? $controller : $controller->getDeclaredDir();
-    $ref = "/(\/(temp|node_modules))|\.(balafon|Caches|vscode|env|phpunit|git(ignore)?|gkds|DS_Store|phpunit\.result\.cache)$/";
     if (is_null($exclude_regex)) {
+        $ref = SyncProjectSettings::LocalExcludeRegex();
         SyncProjectSettings::InitProjectExcludeDir($pdir, $excludir);
         $rc = is_array($excludir) ?
             Replacement::RegexExpressionFromString(implode("|", array_keys($excludir))) : '';
-        $exclude_regex = "/" . trim($rc, "/") . '|' . trim($ref, '/') . "/";
+        if ($rc){
+            $rc = trim($rc, "/") . '|';
+        }
+        $exclude_regex = "/" . $rc. trim($ref, '/') . "/";
     }
     $ignore = $exclude_regex;
     $zip = new ZipArchive();
@@ -24376,7 +24379,7 @@ function igk_sys_zip_project($controller, $path, $exclude_regex = null, $author 
         $manifest = igk_create_xmlnode("manifest");
         $manifest["xmlns"] = "https://schema.igkdev.com/project";
         $manifest["appName"] = IGK_PLATEFORM_NAME . "/" . $prjname;
-        $manifest->add("version")->Content = $controller->version() ?? "1.0";
+        $manifest->add("version")->Content = (is_string($controller)? null : $controller->version()) ?? "1.0";
         $manifest->add("author")->Content = $author;
         $manifest->add("date")->Content = date("Ymd His");
         if ($manifestOptions) {
