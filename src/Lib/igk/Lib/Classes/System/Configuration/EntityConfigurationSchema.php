@@ -45,4 +45,16 @@ abstract class EntityConfigurationSchema{
      * @var mixed
      */
     var $description; 
+
+    /**
+     * icon path
+     * @var mixed
+     */
+    var $icon;
+
+    /**
+     * tags 
+     * @var ?array|mixed
+     */
+    var $tags;
 }

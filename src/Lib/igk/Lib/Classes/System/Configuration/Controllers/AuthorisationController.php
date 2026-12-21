@@ -11,6 +11,7 @@ use IGK\Helper\SysUtils;
 use IGK\Models\Authorizations;
 use IGK\Models\Groupauthorizations;
 use IGK\Models\Groups;
+use IGK\Models\Usergroups;
 use IGK\Models\Users;
 use IGK\Resources\R;
 use IGK\System\Html\Dom\HtmlComponents;
@@ -217,26 +218,60 @@ class AuthorisationController extends ConfigControllerBase{
     * check user auth 
     */
     public function auth_check_auth(){
-        $id=igk_getr("clUser");
-        $t='danger';
-        $auth=igk_getr("clAuth");
-        $v_r = false;
-        if ($id && $auth){
-            $row= Users::select_row($id);
-            $v_r=igk_sys_isuser_authorize($row, $auth);
-            if($v_r){
-                $t='success';
+        $uid = intval(igk_getr("clUser"));
+        $aid = intval(igk_getr("clAuth"));
+        $user = $uid ? Users::select_row([IGK_FD_ID=>$uid]) : null;
+        $auth = $aid ? Authorizations::select_row([IGK_FD_ID=>$aid]) : null;
+        $n = igk_create_node("div");
+        $n["id"] = "checkauth-result";
+        $n["aria-live"] = "polite";
+        if (!igk_server()->method("POST") || !igk_valid_cref()){
+            $n->div()->setClass("checkauth-box igk-danger")->Content = __("Invalid request");
+        } else if (!$user || !$auth){
+            $n->div()->setClass("checkauth-box igk-danger")->Content = __("Select a user and an authorization");
+        } else {
+            $ok = $user->auth($auth->clName);
+            // groups of the user that grant (clGrant=1) or deny (clGrant=0) this authorization
+            $user_groups = [];
+            if ($rows = Usergroups::select_all([IGK_FD_USER_ID=>$user->clId])){
+                foreach ($rows as $r){
+                    $user_groups[$r->clGroup_Id] = 1;
+                }
             }
+            $granted = $denied = [];
+            if ($user_groups && ($rows = Groupauthorizations::select_all(["clAuth_Id"=>$auth->clId]))){
+                foreach ($rows as $r){
+                    if (isset($user_groups[$r->clGroup_Id]) && ($g = Groups::select_row([IGK_FD_ID=>$r->clGroup_Id]))){
+                        $label = empty($g->clController) ? $g->clName : sprintf("%s (%s)", $g->clName, $g->clController);
+                        if ($r->clGrant){
+                            $granted[] = $label;
+                        } else {
+                            $denied[] = $label;
+                        }
+                    }
+                }
+            }
+            $box = $n->div()->setClass("checkauth-box ".($ok ? "granted" : "refused"));
+            $box->div()->setClass("checkauth-status")->Content = $ok ? "&#10004; ".__("Authorized") : "&#10008; ".__("Not authorized");
+            $dl = $box->dl();
+            $dl->dt()->Content = __("User");
+            $dl->dd()->Content = UserSearchHelper::Display($user);
+            $dl->dt()->Content = __("Authorization");
+            $dl->dd()->Content = (empty($auth->clController) || preg_match('#[/@]#', $auth->clName)) ? $auth->clName : sprintf("%s (%s)", $auth->clName, $auth->clController);
+            $dl->dt()->Content = __("Granted by");
+            $dl->dd()->Content = $granted ? implode(", ", $granted) : __("no group of the user");
+            if ($denied){
+                $dl->dt()->Content = __("Denied by");
+                $dl->dd()->Content = implode(", ", $denied);
+            }
+            $dl->dt()->Content = __("User's groups");
+            $dl->dd()->Content = count($user_groups);
         }
-        $b=igk_notifyctrl()->getNotification("notify:checkauth", true);
-        $d=igk_create_node();
-        $d->addObData($v_r);
-        $d->div()->Content= __("Authorisation : {0}", $v_r);
-        $b->addMsg($d, $t);
         if (igk_is_ajx_demand()){
-            igk_ajx_toast($t);
-        }else{
+            igk_ajx_replace_node($n, "#checkauth-result");
+            igk_exit();
         }
+        igk_navto($this->getUri("showConfig"));
     }
     /**
     * Represent auth_delete_authorisation_ajx function
@@ -347,42 +382,92 @@ class AuthorisationController extends ConfigControllerBase{
     */
     public function checkauth(){
         $d=igk_create_node("div");
-        $row=$d->addRow();
-        $frm=$row->addCol()->addForm();
+        $fid = "check-auth-".igk_create_guid();
+        $frm=$d->form();
+        $frm["id"] = $fid;
         $frm["action"]=$this->getUri("auth_check_auth");
-        $frm["class"]="dispb";
         $frm["igk-ajx-form"] = 1;
-        igk_notify_sethost($frm->div(), "notify:checkauth");
-        $ul=$frm->add("ul");
-        $li=$ul->addLi();
-        $li->addLabel()->Content=R::ngets("lb.users");
-        $select=$li->addSelect("clUser");
-        $r= Users::select_all(); 
+        // + | keep the values after a check: the next check often changes one field only
+        $frm["igk-ajx-form-no-autoreset"] = 1;
+        $frm->setClass("igk-checkauth");
         $v_cl = Authorizations::FD_CL_CONTROLLER;
         $cg = Authorizations::select_all(['!clController'=>null], ['Distinct'=>true, 'OrderBy'=>[
             $v_cl,
         ],  'Columns'=>[
             $v_cl,
         ]]);
-        $data = FormUtils::SelectData($cg, $v_cl, $v_cl, [
-            'empty'=>['text'=>'no controller', 'value'=>0],
-            'offset'=>1
+        $controllers = FormUtils::SelectData($cg, $v_cl, $v_cl, [
+            // + | the select of the fields component sorts by text: '(' keeps this entry first
+            'empty'=>['text'=>__('(all controllers)'), 'value'=>''],
         ]);
-        $select->add("option");
-        if($r) foreach($r as  $v){
-            if($v->clLastName == "IGKSystem")
-                continue;
-            $opt=$select->add("option");
-            $opt["value"]=$v->clId;
-            $fn=trim(igk_user_fullname($v));
-            $opt->Content=(empty($fn) ? "NoName://[".$v->clLogin."]": $fn);
-        }
-        $ul->fields([
-            'clAuth'=>['placeholder'=>'authorisation'],
-            'clController'=>['type'=>'select', 'data'=>$data]
-        ]); 
-        $frm->actionbar(FormHelper::submit()); 
+        $frm->fields(array_merge(UserSearchHelper::Fields("clUser"), [
+            'clController'=>['type'=>'select', 'label_text'=>__('Controller'), 'data'=>$controllers],
+            'clAuth'=>['type'=>'select', 'label_text'=>__('Authorization'), 'data'=>$this->_authSelectData(null),
+                'attribs'=>['required'=>1]],
+        ]));
+        $frm->cref();
+        $frm->actionbar(function($a){
+            $a->submit("btn.check", __("Check"));
+        });
+        // + | result of the check, replaced by auth_check_auth
+        $d->div()->setAttribute("id", "checkauth-result")->setAttribute("aria-live", "polite");
+        $js_fid = json_encode($fid);
+        $js_auth_uri = json_encode($this->getUri("auth_list_ajx"));
+        $frm->add("balafonjs")->Content = UserSearchHelper::Script($fid, $this->getUri("auth_users_search_ajx"), "clUser").<<<JS
+(function(){
+    const frm = document.getElementById({$js_fid});
+    if (!frm) return;
+    const c = frm.querySelector('select[name="clController"]'), a = frm.querySelector('select[name="clAuth"]');
+    let seq = 0;
+    c && a && c.addEventListener('change', function(){
+        const n = ++seq;
+        igk.ajx.get({$js_auth_uri} + '&clController=' + encodeURIComponent(c.value), null, function(xhr){
+            if (!this.isReady() || (n != seq)) return;
+            let d = [];
+            try { d = JSON.parse(xhr.responseText); } catch(e){ }
+            a.innerHTML = '';
+            (Array.isArray(d) ? d : []).forEach(function(i){
+                const o = document.createElement('option');
+                o.value = (i.i === undefined || i.i === null) ? '' : i.i; o.textContent = i.t;
+                a.appendChild(o);
+            });
+        });
+    });
+})();
+JS;
         return $d;
+    }
+    /**
+    * authorizations of a controller (all when empty) for the check select.
+    * @param null|string $controller
+    * @return array [['i'=>id, 't'=>name], ...]
+    */
+    private function _authSelectData(?string $controller): array{
+        $cond = empty($controller) ? null : [Authorizations::FD_CL_CONTROLLER=>$controller];
+        $rows = Authorizations::select_all($cond, ['OrderBy'=>['clName|Asc']]);
+        $data = [['i'=>'', 't'=>'---']];
+        if ($rows) foreach ($rows as $r){
+            $t = $r->clName;
+            // + | names often carry their controller already (Ctrl/auth, Ctrl@auth)
+            if (empty($controller) && !empty($r->clController) && !preg_match('#[/@]#', $t)){
+                $t = sprintf("%s (%s)", $t, $r->clController);
+            }
+            $data[] = ['i'=>$r->clId, 't'=>$t];
+        }
+        return $data;
+    }
+    /**
+    * json: authorizations of the selected controller (check authorization tab)
+    */
+    public function auth_list_ajx(){
+        $c = trim((string)igk_getr("clController"));
+        igk_json($this->_authSelectData($c ?: null));
+    }
+    /**
+    * json: users matching the searched text (check authorization tab)
+    */
+    public function auth_users_search_ajx(){
+        igk_json(UserSearchHelper::Search((string)igk_getr("q")));
     }
     /**
     * Represent getDataTableName function
@@ -432,79 +517,204 @@ class AuthorisationController extends ConfigControllerBase{
     * Auth management ajx.
     */
     public function auth_management_ajx(){
-        $g = igk_get_robj('user|group|owner');
         $buri=igk_register_temp_uri(__CLASS__);
-        if (1 && igk_valid_cref() && igk_server()->method('POST')){
-            $ctrl = $g->owner; 
-            $g->user = Users::select_row(["@@clLogin"=>$g->user]);
-            $r = false;
-            if ($ctrl && ($ctrl = SysUtils::GetControllerByName($ctrl, false))){
-                $r = Authorization::BindUserToGroup($ctrl, $g->user, $g->group);
-                echo '->attached';
+        if (igk_server()->method('POST')){
+            // + | bind the user to the group (the group belongs to the selected controller)
+            $user = ($uid = intval(igk_getr("user"))) ? Users::select_row([IGK_FD_ID=>$uid]) : null;
+            $group = ($gid = intval(igk_getr("group"))) ? Groups::select_row([IGK_FD_ID=>$gid]) : null;
+            $msg = null;
+            if (!igk_valid_cref()){
+                $msg = ["danger", __("Invalid request")];
+            } else if (!$user || !$group){
+                $msg = ["danger", __("Select a user, a controller and a group")];
+            } else if (Usergroups::select_row([IGK_FD_USER_ID=>$user->clId, IGK_FD_GROUP_ID=>$group->clId])){
+                $msg = ["warning", __("The user is already in this group")];
+            } else if (Usergroups::insertIfNotExists([IGK_FD_USER_ID=>$user->clId, IGK_FD_GROUP_ID=>$group->clId])){
+                $msg = ["success", __("User associated to the group")];
+            } else {
+                $msg = ["danger", __("e.group.association.failed")];
             }
-            igk_notifyctrl(__METHOD__)->msg('register to group ');
-            igk_wln_e("finish");
-            igk_navto($buri."/".__FUNCTION__);
+            $this->_renderUserGroupsCard($user, $group ? $group->clController : igk_getr("owner"), $msg);
         }
         $n = igk_create_node('div');
-        $cl = Authorizations::FD_CL_CONTROLLER;
-        $g = Authorizations::prepare()
-        ->distinct(true)
-        ->Columns([$cl])
-        ->execute();
-        if ($g && !$g->success()){
-            $g = null;
-        } 
-        $buri=igk_register_temp_uri(__CLASS__);
-        $g_group_uri = htmlentities($buri).'/list_group_ajx';
-        $frm = $n->form($buri."/".__FUNCTION__);
-        $frm->div()->notifyhost(__FUNCTION__);
-        $frm->ajx();
-        $frm->fields([
-            "user"=>[],
+        $cl = Groups::FD_CL_CONTROLLER;
+        $g = Groups::select_all(['!clController'=>null], ['Distinct'=>true, 'OrderBy'=>[$cl], 'Columns'=>[$cl]]);
+        $fid = "auth-mgmt-".igk_create_guid();
+        $frm = $n->form($this->getUri(__FUNCTION__));
+        $frm["id"] = $fid;
+        $frm["igk-ajx-form"] = 1;
+        $frm["igk-ajx-form-no-autoreset"] = 1;
+        $frm->setClass("igk-checkauth igk-authmgmt");
+        $frm->fields(array_merge(UserSearchHelper::Fields("user"), [
             "owner"=>[
                 'type'=>'select',
-                'attribs'=>[
-                    'data-uri'=>$g_group_uri,
-                    'id'=>"owner",
-                ],
-                'data'=>$g ? FormUtils::SelectData($g->to_array(), $cl, $cl) : []
-            ], 
-            "group"=>[
-                'type'=>'select',                
-                'data'=>[],
-                'attribs'=>['id'=>"group"]
+                'label_text'=>__('Controller'),
+                'data'=>FormUtils::SelectData($g, $cl, $cl, [
+                    'empty'=>['text'=>'---', 'value'=>''],
+                ]),
+                'attribs'=>['required'=>1],
             ],
-        ]);
-        $frm->actionbar(FormHelper::submit());
+            "group"=>[
+                'type'=>'select',
+                'label_text'=>__('Group'),
+                'data'=>[['i'=>'', 't'=>__('Select a controller')]],
+                'attribs'=>['required'=>1],
+            ],
+        ]));
         $frm->cref();
-        $frm->script()->Content = <<<'JS'
+        $frm->actionbar(function($a){
+            $a->submit("btn.bind", __("Add to the group"));
+        });
+        // + | groups of the selected user in the selected controller (replaced on change, after a bind or an unbind)
+        $n->div()->setAttribute("id", "authmgmt-result")->setAttribute("aria-live", "polite");
+        $js_fid = json_encode($fid);
+        $js_groups = json_encode($this->getUri("auth_groups_list_ajx"));
+        $js_card = json_encode($this->getUri("auth_user_groups_ajx"));
+        $js_unbind = json_encode($this->getUri("auth_unbind_ajx"));
+        $js_select = json_encode(__("Select a controller"));
+        $frm->add("balafonjs")->Content = UserSearchHelper::Script($fid, $this->getUri("auth_users_search_ajx"), "user").<<<JS
 (function(){
-    let xhr = 0;
-    let _NS = igk.system.createNS('igk.ctrl.auth', {
-        init(){
-            const q = $igk('#owner').first();
-            if (q){
-                let u = q.o.getAttribute('data-uri');
-                if (u){
-                    _NS.update.apply(q.o); 
-                }
-                q.on('change', _NS.update);
-            }
-        },
-        update(){
-            let u = this.getAttribute('data-uri');
-            if (this.value){
-                if (xhr)
-                    xhr.abort();
-                xhr = igk.ajx.post(u+'?v='+this.value, null, '#group');
-            }
-        }          
+    const frm = document.getElementById({$js_fid});
+    if (!frm) return;
+    const u = frm.querySelector('select[name="user"]'), o = frm.querySelector('select[name="owner"]'),
+        g = frm.querySelector('select[name="group"]');
+    let gs = 0, cs = 0;
+    // + | the card node is replaced after a form submit: always look it up again
+    function card(html){ const r = document.getElementById('authmgmt-result'); if (r) r.innerHTML = html; }
+    function loadCard(){
+        const n = ++cs;
+        if (!u.value || !o.value){ card(''); return; }
+        igk.ajx.get({$js_card} + '&user=' + encodeURIComponent(u.value) + '&owner=' + encodeURIComponent(o.value), null, function(xhr){
+            if (this.isReady() && (n == cs)) card(xhr.responseText);
+        });
+    }
+    function loadGroups(){
+        const n = ++gs;
+        g.innerHTML = '';
+        if (!o.value){
+            const e = document.createElement('option'); e.value = ''; e.textContent = {$js_select}; g.appendChild(e);
+            return;
+        }
+        igk.ajx.get({$js_groups} + '&owner=' + encodeURIComponent(o.value), null, function(xhr){
+            if (!this.isReady() || (n != gs)) return;
+            let d = [];
+            try { d = JSON.parse(xhr.responseText); } catch(e){ }
+            (Array.isArray(d) ? d : []).forEach(function(i){
+                const e = document.createElement('option');
+                e.value = (i.i === undefined || i.i === null) ? '' : i.i; e.textContent = i.t;
+                g.appendChild(e);
+            });
+        });
+    }
+    o.addEventListener('change', function(){ loadGroups(); loadCard(); });
+    u.addEventListener('change', loadCard);
+    // + | unbind: POST with the form token (delegated: the card is replaced)
+    document.addEventListener('click', function(e){
+        const b = e.target.closest ? e.target.closest('#authmgmt-result [data-unbind]') : null;
+        if (!b || !document.body.contains(frm)) return;
+        e.preventDefault();
+        const p = new URLSearchParams(new FormData(frm));
+        p.set('group', b.getAttribute('data-unbind'));
+        igk.ajx.post({$js_unbind}, p.toString(), function(xhr){
+            if (this.isReady()) card(xhr.responseText);
+        });
     });
-    igk.ready(_NS.init);
+    loadGroups();
 })();
 JS;
         return $n;
+    }
+    /**
+    * json: groups of a controller (auth management tab)
+    */
+    public function auth_groups_list_ajx(){
+        $owner = trim((string)igk_getr("owner"));
+        $data = [['i'=>'', 't'=>'---']];
+        if ($owner && ($rows = Groups::select_all([Groups::FD_CL_CONTROLLER=>$owner], ['OrderBy'=>['clName|Asc']]))){
+            foreach ($rows as $r){
+                $data[] = ['i'=>$r->clId, 't'=>$r->clName];
+            }
+        }
+        igk_json($data);
+    }
+    /**
+    * html: groups of the user in the controller (auth management tab)
+    */
+    public function auth_user_groups_ajx(){
+        $user = ($uid = intval(igk_getr("user"))) ? Users::select_row([IGK_FD_ID=>$uid]) : null;
+        $this->_renderUserGroupsCard($user, (string)igk_getr("owner"), null, false);
+    }
+    /**
+    * remove the user from a group (auth management tab), POST with the form token
+    */
+    public function auth_unbind_ajx(){
+        $user = ($uid = intval(igk_getr("user"))) ? Users::select_row([IGK_FD_ID=>$uid]) : null;
+        $group = ($gid = intval(igk_getr("group"))) ? Groups::select_row([IGK_FD_ID=>$gid]) : null;
+        $msg = ["danger", __("Invalid request")];
+        if (igk_server()->method("POST") && igk_valid_cref() && $user && $group){
+            $msg = Usergroups::delete([IGK_FD_USER_ID=>$user->clId, IGK_FD_GROUP_ID=>$group->clId]) ?
+                ["success", __("User removed from the group")] :
+                ["danger", __("failed to remove the user from the group")];
+        }
+        $this->_renderUserGroupsCard($user, $group ? $group->clController : (string)igk_getr("owner"), $msg, false);
+    }
+    /**
+    * render the card of the groups of a user in a controller, then end the request.
+    * @param null|Users $user
+    * @param null|string $owner controller name
+    * @param null|array $msg [type, text]
+    * @param bool $replace true: ajax replacement of #authmgmt-result (form submit), false: inner html (igk.ajx.get/post)
+    */
+    private function _renderUserGroupsCard($user, ?string $owner, ?array $msg = null, bool $replace = true){
+        $n = igk_create_node("div");
+        $n["id"] = "authmgmt-result";
+        $n["aria-live"] = "polite";
+        $box = $n;
+        if (!$replace){
+            $box = igk_create_notagnode();
+        }
+        if ($msg){
+            $box->div()->setClass("checkauth-msg igk-".$msg[0])->Content = $msg[1];
+        }
+        if ($user && $owner){
+            $card = $box->div()->setClass("checkauth-box");
+            $card->div()->setClass("checkauth-status")->Content = __("Groups of {0} in {1}", UserSearchHelper::Display($user), $owner);
+            $rows = Usergroups::prepare()->join([
+                    Groups::table()=>[
+                        Groups::column("clId")."=".Usergroups::column("clGroup_Id")
+                    ]
+                ])
+                ->conditions([
+                    Usergroups::column("clUser_Id")=>$user->clId,
+                    Groups::column("clController")=>$owner,
+                ])
+                ->orderBy(["clName|Asc"])
+                ->query();
+            if ($rows && ($rows->RowCount > 0)){
+                $ul = $card->ul()->setClass("authmgmt-groups");
+                foreach ($rows->getRows() as $r){
+                    $li = $ul->li();
+                    $li->span()->Content = $r->clName;
+                    $li->add("button")->setClass("igk-svg-btn")
+                        ->setAttribute("type", "button")
+                        ->setAttribute("data-unbind", $r->clGroup_Id)
+                        ->setAttribute("title", __("Remove from the group"))
+                        ->setAttribute("aria-label", __("Remove from the group")." ".$r->clName)
+                        ->Content = igk_svg_use("drop");
+                }
+            } else {
+                $card->p()->Content = __("no group in this controller");
+            }
+        }
+        if (igk_is_ajx_demand()){
+            if ($replace){
+                igk_ajx_replace_node($n, "#authmgmt-result");
+            } else {
+                $box->renderAJX();
+            }
+            igk_exit();
+        }
+        igk_navto($this->getUri("showConfig"));
     }
     /**
     * Lists group ajx.

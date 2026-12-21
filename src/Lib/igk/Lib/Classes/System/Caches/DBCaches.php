@@ -240,13 +240,35 @@ class DBCaches
             if (!($controller instanceof IGKModuleListMigration)) {
                 if (
                     !($controller instanceof SysDbController) &&
-                    ($controller != $c->controller)
+                    !self::_SameController($controller, $c->controller)
                 ) {
                     igk_die("db retrieve but controller not match");
                 }
             }
         }
         return $c;
+    }
+    /**
+     * the controller that declares a table is the one kept in the cache.
+     * A module may exist twice in a request: ApplicationModuleController::_init() runs once per process, so an
+     * instance made again by __wakeup() has no configuration while the cached one has it. Comparing the objects with
+     * "!=" then failed ("db retrieve but controller not match"): a module is the same module when it is declared in
+     * the same directory.
+     * @param mixed $controller controller of the model
+     * @param mixed $cached controller kept in the cache
+     * @return bool
+     */
+    private static function _SameController($controller, $cached): bool
+    {
+        if ($controller === $cached) {
+            return true;
+        }
+        if (($controller instanceof ApplicationModuleController) && ($cached instanceof ApplicationModuleController)) {
+            $a = $controller->getDeclaredDir();
+            $b = $cached->getDeclaredDir();
+            return ($a === $b) || ((($ra = realpath($a)) !== false) && ($ra === realpath($b)));
+        }
+        return $controller == $cached;
     }
     /**
      * get  dtable information for 
