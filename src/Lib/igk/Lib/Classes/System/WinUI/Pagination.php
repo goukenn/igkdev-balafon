@@ -131,7 +131,7 @@ class Pagination{
     */
     function _geta($n, $ajx, $param){
         if ($ajx){
-            return $n->ajx($param);
+            return $n->ajxa($param);
         }
         return $n->a($param);
     }

@@ -65,17 +65,12 @@ class HtmlDocumentCssHostNode extends HtmlNode
     public function render($options = null)
     {
         $doc = $this->doc;
-        $v_ops = igk_environment()->isOPS();
+        if (!$doc instanceof IGKHtmlDoc) {
+            return;
+        }
+        // + | noCoreCss only disables the core css: styles defined by views are rendered in every environment
         $v_nocorecss = $doc->noCoreCss;
-        if ((!$doc instanceof IGKHtmlDoc) ||($v_ops && $v_nocorecss)) {
-            return;
-        }
         $v_use_core = $v_nocorecss && !$doc->noColorPalette; 
-        if ($v_ops && $v_nocorecss){
-            return;
-        }
-        
-
         $s = "";
         $g = "";
         $clear = CssUtils::InitSysGlobal($doc);

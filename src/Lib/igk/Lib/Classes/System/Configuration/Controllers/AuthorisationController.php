@@ -115,18 +115,27 @@ class AuthorisationController extends ConfigControllerBase{
         $table["class"]="igk-table igk-table-striped igk-table-hover";
         $tr=$table->addTr();
         $tr->th()->addSpace();
-        $tr->th()->setClass("fitw")->Content=R::ngets("lb.clName");
+        // + | sortable name column (server side, kept in the controller params)
+        $sorted = $this->getParam("auth:sort") == "name";
+        $dir = ($sorted && $this->getParam("auth:dir") == "desc") ? "desc" : "asc";
+        $th = $tr->th()->setClass("fitw");
+        $th->setAttribute("aria-sort", $sorted ? ($dir == "desc" ? "descending" : "ascending") : "none");
+        $a = $th->ajxa($this->getUri("auth_level_ajx&by=name"))
+            ->setClass("auth-sort".($sorted ? " active ".$dir : ""))
+            ->setAttribute("title", __("Sort by {0}", __("Name")));
+        $a->span()->Content = R::ngets("lb.clName");
+        $a->span()->setClass("arrow")->setAttribute("aria-hidden", "true")->Content =
+            $sorted ? ($dir == "desc" ? "&#9660;" : "&#9650;") : "&#8661;";
         $tr->th()->setClass("fitw")->Content= __("Controller");
-        $tr->th()->addSpace();
         $tr->th()->addSpace();        
+        $v_options = $sorted ? ["OrderBy"=>["clName|".($dir == "desc" ? "Desc" : "Asc")]] : null;
         $limit = Views::ModelViewLimit($table, Authorizations::class, function($table, $v){           
             $tr=$table->addTr();
             $tr->td()->addInput("clAuths[]", "checkbox");
             $tr->td()->Content=$v->clName;
             $tr->td()->Content=$v->clController;
-            HtmlUtils::AddImgLnk($tr->td(), igk_js_post_frame($this->getUri("auth_edit_frame_ajx&clId=".$v->clId)), "edit_16x16");
             HtmlUtils::AddImgLnk($tr->td(), igk_js_post_frame($this->getUri("auth_delete_authorisation_ajx&clId=".$v->clId)), "drop_16x16");
-        });      
+        }, null, $v_options);      
         if ($limit){
             $d->add($limit->list(1, $this->getUri("auth_level_ajx")));
         }  
@@ -136,6 +145,12 @@ class AuthorisationController extends ConfigControllerBase{
     * Auth level 
     */
     public function auth_level_ajx(){
+        if (igk_getr("by") == "name"){
+            // + | toggle the sort direction on the name column
+            $asc = !($this->getParam("auth:sort") == "name" && $this->getParam("auth:dir") != "desc");
+            $this->setParam("auth:sort", "name");
+            $this->setParam("auth:dir", $asc ? "asc" : "desc");
+        }
         $this->auth()->renderAJX();
         igk_exit();
     }

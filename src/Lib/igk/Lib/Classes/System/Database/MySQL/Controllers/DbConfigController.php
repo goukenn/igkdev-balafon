@@ -29,6 +29,7 @@ use IGK\System\Console\Logger;
 use IGK\System\Database\DbUtils;
 use IGK\System\Database\IDatabaseHost;
 use IGK\System\Database\MySQL\DataAdapter;
+use IGK\System\Database\MySQL\Helper\MySQLDumpHelper;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
 use IGK\System\Exceptions\CssParserException;
 use IGK\System\Exceptions\EnvironmentArrayException;
@@ -59,6 +60,10 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
 {
     const LOG_TAG = 'sys-dbconfig';
     const NOTIFY_TAG = 'mysql:tools';
+    /**
+     * session parameter: result of the last restore, waiting to be shown
+     */
+    const RESTORE_RESULT = 'mysql:restore-result';
     /**
      * Constant: loadtables db.
      * @var mixed
@@ -399,6 +404,22 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
         return null;
     }
     /**
+     * dialog that tells if the restore succeeded or not
+     * @param mixed $target
+     * @param array $result success, message
+     */
+    private function _showRestoreResult($target, array $result)
+    {
+        $success = !empty($result["success"]);
+        $d = igk_create_node("div");
+        $d->div()->setClass("igk-panel " . ($success ? "igk-success" : "igk-danger"))->setAttribute("role", $success ? "status" : "alert")
+            ->Content = igk_getv($result, "message");
+        $d->actionbar()->addABtn("#")
+            ->on("click", "igk.winui.controls.panelDialog.close(); return false;")
+            ->Content = __("btn.close");
+        $target->paneldialog(__($success ? "title.mysqlrestore.success" : "title.mysqlrestore.failed"), $d, ["closeBtn" => "drop"]);
+    }
+    /**
      * auto generate doc.
      * @param mixed $frm
      */
@@ -407,12 +428,18 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
         $v_dir = igk_io_applicationdir() . "/" . IGK_BACKUP_FOLDER;
         $bckdiv = $frm->div();
         $bckdiv->h2()->Content = __("title.backup");
-        $frm->notifyhost("db_restore");
+        // no autohide: the result of a restore must stay readable
+        $frm->notifyhost("db_restore", false);
+        if ($result = $this->getParam(self::RESTORE_RESULT)) {
+            $this->setParam(self::RESTORE_RESULT, null);
+            $this->_showRestoreResult($frm, $result);
+        }
+        $frm->actionbar()->addABtn($this->getUri("mysqldumpDb"))->Content = __("btn.mysqldump");
         $v_table = $frm->table()->setClass('igk-table-striped');
         $v_hasfile = false;
         if (is_dir($v_dir)) {
             $v_theader = false;
-            foreach (igk_io_getfiles($v_dir, "/\.(csv|zip)$/", false) as $file) {
+            foreach (igk_io_getfiles($v_dir, "/\.(csv|zip|sql\.gz)$/", false) as $file) {
                 if (!$v_theader) {
                     $v_theader = true;
                     $li = $v_table->tr();
@@ -425,7 +452,9 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
                 $li = $v_table->tr();
                 $li->td()->addInput(IGK_STR_EMPTY, "checkbox");
                 $li->td()->add("a", array("href" => $this->getUri("downloadbackupfile&file=" . $f)))->Content = $f;
-                $li->td()->ajxa($this->getUri("db_dbRestore&file=" . $f))
+                $td = $li->td();
+                $is_dump = substr($f, -strlen(MySQLDumpHelper::EXTENSION)) === MySQLDumpHelper::EXTENSION;
+                $td->ajxa($this->getUri(($is_dump ? "mysqlRestoreDb" : "db_dbRestore") . "&file=" . $f))
                     ->Content = igk_svg_use("reload");
                 $li->td()->ajxa(
                     $this->getUri("dropBackup&file=" . $f)
@@ -984,6 +1013,138 @@ JS;
         }
         $this->View();
         igk_notifyctrl()->addMsgr("msg.dataBackup");
+        igk_navtocurrent();
+    }
+    /**
+     * connection settings for the mysql command line clients
+     * @return array
+     */
+    private function _mysqlAccess(): array
+    {
+        $cnf = igk_configs();
+        return [
+            "server" => $cnf->db_server,
+            "port" => $cnf->db_port,
+            "user" => $cnf->db_user,
+            "password" => $cnf->db_pwd
+        ];
+    }
+    /**
+     * only one dump or restore at a time. The lock is released when the handle is closed, or the process ends.
+     * @return resource|false
+     */
+    private function _lockDbTask()
+    {
+        $h = @fopen(igk_io_cachedir() . "/.db-task.lock", "c");
+        if ($h && !flock($h, LOCK_EX | LOCK_NB)) {
+            fclose($h);
+            return false;
+        }
+        return $h;
+    }
+    /**
+     * dump the configured database in the backup folder
+     * @param string $bin mysqldump client
+     * @param string $suffix added to the file name
+     * @return string created file
+     */
+    private function _mysqldumpFile(string $bin, string $suffix = ""): string
+    {
+        $dbname = igk_configs()->db_name;
+        $name = "mysqldump_" . preg_replace("/[^a-z0-9_.-]/i", "_", $dbname) . "_" . date("Ymd_His") . $suffix;
+        $file = igk_io_applicationdir() . "/" . IGK_BACKUP_FOLDER . "/" . $name . MySQLDumpHelper::EXTENSION;
+        MySQLDumpHelper::Dump($bin, $this->_mysqlAccess(), $dbname, $file);
+        return $file;
+    }
+    /**
+     * restore the configured database from a compressed mysqldump file, after a confirmation.
+     * The current database is dumped first.
+     */
+    public function mysqlRestoreDb()
+    {
+        if (!igk_is_conf_connected()) {
+            return;
+        }
+        $cnf = igk_configs();
+        $name = basename((string)igk_getr("file"));
+        $file = igk_io_applicationdir() . "/" . IGK_BACKUP_FOLDER . "/" . $name;
+        if (!(igk_server()->method("POST") && igk_qr_confirm())) {
+            $form = igk_create_node("form");
+            $form["action"] = $this->getUri("mysqlRestoreDb");
+            $form->cref();
+            // one click only: a restore takes time
+            $form->setAttribute("onsubmit", "this.querySelectorAll('[type=submit]').forEach(function(b){ b.disabled = true; });");
+            $form->div()->setStyle("max-width: 360px")->Content = __("msg.mysqlrestore.question", htmlspecialchars($name), htmlspecialchars($cnf->db_name));
+            $form->addInput("file", "hidden", $name);
+            $form->addInput("confirm", "hidden", "1");
+            $form->actionbar(HtmlUtils::ConfirmAction());
+            igk_ajx_panel_dialog(__("Confirm db restore"), $form);
+            return;
+        }
+        $success = false;
+        $dump = MySQLDumpHelper::Locate($cnf->get(MySQLDumpHelper::CONFIG_BIN));
+        $client = MySQLDumpHelper::Locate($cnf->get(MySQLDumpHelper::CONFIG_CLIENT_BIN), MySQLDumpHelper::CLIENT_NAMES);
+        if (!igk_valid_cref(1)) {
+            $message = __("msg.mysqlrestore.expired");
+        } else if (!$dump) {
+            $message = __("msg.mysqldump.notfound", MySQLDumpHelper::CONFIG_BIN);
+        } else if (!$client) {
+            $message = __("msg.mysqlrestore.notfound", MySQLDumpHelper::CONFIG_CLIENT_BIN);
+        } else if ((substr($name, -strlen(MySQLDumpHelper::EXTENSION)) !== MySQLDumpHelper::EXTENSION) || !MySQLDumpHelper::IsComplete($file)) {
+            $message = __("msg.mysqlrestore.invalid", htmlspecialchars($name));
+        } else if (!($lock = $this->_lockDbTask())) {
+            $message = __("msg.mysqldump.running");
+        } else {
+            // a closed browser must not stop a restore half way
+            ignore_user_abort(true);
+            @set_time_limit(0);
+            $safety = null;
+            try {
+                $safety = $this->_mysqldumpFile($dump, "_before-restore");
+                MySQLDumpHelper::Restore($client, $this->_mysqlAccess(), $cnf->db_name, $file);
+                $message = __("msg.mysqlrestore.done", htmlspecialchars($name), basename($safety));
+                $success = true;
+            } catch (Exception $ex) {
+                igk_ilog("mysql restore: " . $ex->getMessage());
+                $message = $safety ?
+                    __("msg.mysqlrestore.failed", htmlspecialchars($ex->getMessage()), basename($safety)) :
+                    __("msg.mysqlrestore.nosafety", htmlspecialchars($ex->getMessage()));
+            } finally {
+                fclose($lock);
+            }
+        }
+        // shown once in a dialog, when the backup tab is displayed again
+        $this->setParam(self::RESTORE_RESULT, ["success" => $success, "message" => (string)$message]);
+        $this->View();
+        igk_navtocurrent();
+    }
+    /**
+     * backup the configured database with the mysqldump client, gzip compressed
+     */
+    public function mysqldumpDb()
+    {
+        if (!igk_is_conf_connected()) {
+            return;
+        }
+        $cnf = igk_configs();
+        $bin = MySQLDumpHelper::Locate($cnf->get(MySQLDumpHelper::CONFIG_BIN));
+        if (!$bin) {
+            igk_notifyctrl("db_restore")->addError(__("msg.mysqldump.notfound", MySQLDumpHelper::CONFIG_BIN));
+        } else if (!($lock = $this->_lockDbTask())) {
+            igk_notifyctrl("db_restore")->addError(__("msg.mysqldump.running"));
+        } else {
+            @set_time_limit(0);
+            try {
+                $file = $this->_mysqldumpFile($bin);
+                igk_notifyctrl("db_restore")->addMsg(__("msg.mysqldump.done", basename($file)));
+            } catch (Exception $ex) {
+                igk_ilog("mysqldump: " . $ex->getMessage());
+                igk_notifyctrl("db_restore")->addError(__("msg.mysqldump.failed", htmlspecialchars($ex->getMessage())));
+            } finally {
+                fclose($lock);
+            }
+        }
+        $this->View();
         igk_navtocurrent();
     }
     /**
@@ -1769,9 +1930,11 @@ JS;
      */
     public function downloadbackupfile()
     {
-        $v_file = igk_getr("file");
+        // basename: only files of the backup folder can be downloaded
+        $v_file = basename((string)igk_getr("file"));
         $v_f = igk_io_applicationdir() . "/" . IGK_BACKUP_FOLDER . "/" . $v_file;
-        if (igk_io_file_exists($v_f)) {
+        // check the disk: igk_io_file_exists() relies on the FS cache, that ignores files created after it was built
+        if (is_file($v_f)) {
             igk_download_file(basename($v_f), $v_f);
         } else {
             igk_notifyctrl()->addError("file not present");
@@ -2328,8 +2491,9 @@ JS;
             $div = $h->div();
             $pan = $div->addPanelBox()->setClass('flex gap-10 flex-row');
             $pan->div()->Content = sprintf(__("DataBase : %s"), "MySQL");
-            $pan->div()->Content = sprintf(__("Available : %s"), igk_parsebool(defined("IGK_MSQL_DB_Adapter")));
-            $pan->div()->Content = "MySQL : " . (defined('IGK_MSQL_DB_ADAPTER') ? igk_parsebool(constant('IGK_MSQL_DB_ADAPTER')) : 0);
+            $is_mysql_ad = defined('IGK_MSQL_DB_ADAPTER');
+            $pan->div()->Content = sprintf(__("Available : %s"), igk_parsebool($is_mysql_ad));
+            $pan->div()->Content = "MySQL : " . ($is_mysql_ad ? igk_parsebool($is_mysql_ad) : 0);
             $pan->div()->Content = "MySQLi : " . (defined('IGK_MSQLI_DB_ADAPTERFUNC') ? igk_parsebool(constant('IGK_MSQLI_DB_ADAPTERFUNC')) : 0);
             $cview = $this->getParam("tabview");
             $tab = $div->addComponent($this, HtmlComponents::AJXTabControl, "db:tab-control", 1);
