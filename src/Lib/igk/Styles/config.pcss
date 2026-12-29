@@ -177,7 +177,7 @@ $def[$page." .framebox-dialog"]= "box-shadow: 0 2px 4px black";
 $def[".igk-body .igk-cnf-page"] = "[sysbgcl:igk-cnf-page-bg]";
 $def[$page." .config-menu-title"] = "font-size:1.1em; background-color: #389AFF; color:white; padding: 8px;";
 $def[$page." .config-menu-description"] = "padding-left:8px;";
-$def[$page." .igk-nav-bar"] = "{sys:posfix,fitw,loc_t,loc_l} background-color:#ddd; border-bottom:1px solid #aaa;";
+$def[$page." .igk-nav-bar"] = "{sys:posfix,fitw,loc-t,loc-l} background-color:#ddd; border-bottom:1px solid #aaa;";
 $def[".igk-android .igk-cnf-page .igk-cnf-content"] = "display:block; padding-left:15px; padding-right:15px; width:auto; margin-left:-10px; margin-right:-10px;";
 $def[$page." .igk-cnf-info"]   ="{sys:alignt} display:table-cell; background-color:white; min-width:160px;";
 $def[$page." .other-conf-setting"] = "position:relative; padding-left:8px; padding-right:8px;";
@@ -201,7 +201,7 @@ $def[$page." .clsearch a"] = "{sys:disptabc, alignm} width:0px;";
 $def[$page." .clsearch input"] = "{sys:disptabc, fitw, alignm} border:none; background-color:transparent; vertical-align:top; font-size: 1.5em;";
 $def[$page." .igk-horizontal-separator"]="height:1px; background-repeat:repeat-x; {sys:dispb} margin-top:8px; margin-bottom:8px;";
 $def[$page." .igk-vertical-separator"]= "width:16px; [res:vsep]; background-repeat:repeat-y";
-$xsm_screen[$page." .igk-mob-opts"] = "{sys:dispib,posfix,fith,loc_l,loc_t,loc_b} [trans: all ease-in-out 0.2s] z-index:100; max-width:460px;[sysfcl:configMobileTextColor] overflow:hidden";
+$xsm_screen[$page." .igk-mob-opts"] = "{sys:dispib,posfix,fith,loc-l,loc-t,loc-b} [trans: all ease-in-out 0.2s] z-index:100; max-width:460px;[sysfcl:configMobileTextColor] overflow:hidden";
 $xsm_screen[$page." .igk-mob-opts:before"]="{sys:dispb, posab, fit} [bgcl:configMobileBackgroundColor, #111]  content:' '; opacity: 0.92";
 $xsm_screen[$page." .igk-mob-opts li > a"] = "{sys:no-decoration,dispb, fit} [sysfcl:igk-android-menu-option-fcl] min-height:32px; font-size: 0.8em; line-height: 32px;";
 $xsm_screen[$page." .igk-mob-opts li > a:hover"] =
@@ -351,7 +351,7 @@ $def[$page." .igk-cnf-menu .igk-config-menu-font"] =
 $def["div.igk-update-button"] = "{sys:dispib}";
 $def["div.igk-update-button .igk-ajx-pickfile"]="[trans: all 0.2s] border-radius: 4px;  margin-bottom: 2em; padding: 8px; background-color: #222;";
 $def["div.igk-update-button .igk-ajx-pickfile:hover"] = "border-left-color:[cl:confUpdateButtonBdrColor, indigo]; [bgcl:confUpdateButtonBgColor, #444]; [fcl:confUpdateButtonFgColor, #fff]";
-$def["div.igk-update-button + #update_target"] = "{sys:posab, loc_b}";
+$def["div.igk-update-button + #update_target"] = "{sys:posab, loc-b}";
 $def[$page." select option"] = "[bgcl:configFormBgColor] font-size: 14pt;padding:10px";
 $def[$page." div.config-desc"] = "[fcl:configFormBgColor] font-size: 12pt; margin-top:4em";
 $def[$page." #igk_cpv"] = "[fcl:configFormBgColor] font-size: 10pt;margin: 2em 0px 1em 0px;";
@@ -474,7 +474,7 @@ $def[$e." label.igk-winui-bmc-floating-label"] = "width:auto; height:auto; min-h
 $def[$e." .igk-winui-bmc-textfield"] = "border-radius: 4px; border:1px solid #888; box-shadow: 1px 4px 8px #444;";
 $def[$e." .igk-action-bar"] = "padding: 10px 0px;";
 $def[$e." .content"] = "padding: 32px; [bgcl:--igk-login-form-content-bgcl, transparent] color: #333;";
-$def[$e." .content:hover:before"] = "{sys:loc_a, posab} content:''; z-index:-1";
+$def[$e." .content:hover:before"] = "{sys:loc-a, posab} content:''; z-index:-1";
 $def[$e.' .igk-form'] = 'backdrop-filter: blur(4px);';
 $def[$e.' .igk-form.webauthn-signin .content'] = 'display:flex; flex-direction: row; justify-content: center; gap:20px;';
 $root['--igk-conf-login-form-bgcl'] = '';
@@ -561,3 +561,30 @@ $def['#authmgmt-result .checkauth-msg'] = 'max-width:560px; margin-top:16px; pad
 $def['#authmgmt-result ul.authmgmt-groups'] = 'list-style:none; margin:0; padding:0;';
 $def['#authmgmt-result ul.authmgmt-groups li'] = 'display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0;';
 $def['#authmgmt-result ul.authmgmt-groups button svg'] = 'width:16px; height:16px; fill:currentColor;';
+
+// User's authorizations dialog (UsersConfigurationController): groups as switches and resulting authorizations
+$def['.igk-user-auths'] = 'width:600px; max-width:100%; box-sizing:border-box; font-size:1rem; line-height:1.4;';
+$def['.igk-user-auths [hidden]'] = 'display:none !important;';
+$def['.igk-user-auths .ua-user'] = 'font-weight:700; margin-bottom:4px;';
+$def['.igk-user-auths .ua-help'] = 'margin:0 0 12px; opacity:0.75;';
+$def['.igk-user-auths .ua-filter'] = 'width:100%; box-sizing:border-box; margin-bottom:12px;';
+$def['.igk-user-auths .ua-groups'] = 'max-height:42vh; overflow-y:auto; padding-right:8px; scrollbar-width:thin; scrollbar-color:#6b7280 transparent;';
+$def['.igk-user-auths .ua-controller'] = 'margin:12px 0 4px; font-size:0.85em; font-weight:700; opacity:0.75; overflow-wrap:anywhere;';
+$def['.igk-user-auths .ua-group'] = 'padding:8px 0; border-bottom:1px solid rgba(136,136,136,0.35);';
+// + | the dashboard theme styles every dialog label as a small uppercase caption: group names keep their case
+$def['.igk-cnf-body form.igk-user-auths .ua-group label'] = 'display:flex; align-items:center; gap:10px; margin:0; font-size:1rem !important; font-weight:600; letter-spacing:normal; text-transform:none; color:inherit !important; cursor:pointer; overflow-wrap:anywhere;';
+$def['.igk-user-auths input[role="switch"]'] = 'appearance:none; -webkit-appearance:none; flex:none; position:relative; width:38px; height:22px; margin:0; border:none; border-radius:11px; background:#6b7280; cursor:pointer; transition:background-color 0.2s;';
+$def['.igk-user-auths input[role="switch"]::before'] = 'content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform 0.2s;';
+$def['.igk-user-auths input[role="switch"]:checked'] = 'background:#2e9e5b;';
+$def['.igk-user-auths input[role="switch"]:checked::before'] = 'transform:translateX(16px);';
+$def['.igk-user-auths input[role="switch"]:focus-visible'] = 'outline:2px solid #4c7dff; outline-offset:2px;';
+$def['.igk-user-auths .ua-group details, .igk-user-auths .ua-group .ua-none'] = 'margin:4px 0 0 48px; font-size:0.9em;';
+$def['.igk-user-auths .ua-none, .igk-user-auths .ua-from'] = 'opacity:0.7;';
+$def['.igk-user-auths summary'] = 'cursor:pointer;';
+$def['.igk-user-auths ul'] = 'list-style:none; margin:4px 0 0; padding:0;';
+$def['.igk-user-auths li'] = 'display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; padding:3px 0; overflow-wrap:anywhere;';
+$def['.igk-user-auths .ua-denied'] = 'color:#ff7b88;';
+$def['.igk-user-auths .ua-result'] = 'margin:16px 0;';
+$def['.igk-user-auths .ua-result summary'] = 'font-weight:700;';
+$def['.igk-user-auths .ua-count'] = 'margin-left:6px;';
+$def['.igk-user-auths .ua-result ul'] = 'max-height:22vh; overflow-y:auto; padding-right:8px; scrollbar-width:thin; scrollbar-color:#6b7280 transparent;';

@@ -73,7 +73,7 @@ final class DebugController extends BaseController{
         $node["class"]=$cl." loc-t loc-l zback posr";
         $node->add("h2")->Content=__("title.debugger");
         $this->m_topdiv=$node->add("div", array("class"=>$cl."_content"));
-        $this->m_optionsdiv=$node->add("div", array("class"=>$cl."_options posr loc_b loc-l"));
+        $this->m_optionsdiv=$node->add("div", array("class"=>$cl."_options posr loc-b loc-l"));
         HtmlUtils::AddBtnLnk($this->m_optionsdiv, "btn.ClearDebug", $this->getUri("ClearDebug"));
         return $node;
     }

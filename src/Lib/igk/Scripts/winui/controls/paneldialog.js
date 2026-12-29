@@ -16,6 +16,10 @@
             _FC = 0;
         };
     };
+    // icon of the close button; "drop" is its former name, still the one some pages register
+    function _closeIcon() {
+        return igk.winui.createSVGLi("close") || igk.winui.createSVGLi("drop");
+    };
     function _closeDialog(b) {
         var p = b || _dialog.pop();
         if (p) {
@@ -144,7 +148,7 @@
                 title.setHtml(it.getHtml());
                 it.remove();
             }
-            let g = igk.winui.createSVGLi("drop");
+            let g = _closeIcon();
             if (g) {
                 title.add("a").addClass("igk-btn close igk-svg-host").setAttribute("href", "#")
                     // .on("click", ()=>_LNS.panelDialog.close() )
@@ -174,7 +178,7 @@
         //		var btn = igk.createNode("div").addClass("igk-svg-lst-i").setAttribute("igk:svg-name", "drop");
         //		console.debug(btn);
         //	}
-        var g = igk.winui.createSVGLi("drop");
+        var g = _closeIcon();
         if (g) {
             tl.add("a").addClass("igk-btn close igk-svg-host").setAttribute("href", "#").add(g); //etHtml("close");
         }

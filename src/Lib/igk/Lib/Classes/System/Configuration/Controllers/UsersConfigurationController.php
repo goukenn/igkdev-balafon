@@ -9,9 +9,13 @@ use IGK\Helper\ActionHelper;
 use IGK\Helper\StringUtility;
 use IGK\Helper\SysUtils;
 use IGK\System\Models\IModelDefinitionInfo;
+use IGK\Models\Authorizations;
+use IGK\Models\Groupauthorizations;
+use IGK\Models\Groups;
 use IGK\Models\Usergroups;
 use IGK\Models\Users;
 use IGK\System\Database\QueryBuilder;
+use IGK\System\Security\PasswordSignIn;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
 use IGK\System\Exceptions\CrefNotValidException;
 use IGK\System\Html\Dom\IGKHtmlMailDoc;
@@ -110,9 +114,13 @@ class UsersConfigurationController extends ConfigControllerBase
         } else {
             $rm_me = 1;
         }
+        igk_environment()->set("connect_error", null);
         $condition = self::GetCheckCondition($log, $pwd); 
         if ($r = Users::select_row($condition)){
             if ($r->clStatus == 1) {
+                if ($this->_refusePasswordAlone($r)) {
+                    return false;
+                }
                 igk_app()->session->lastLogin = $r->clLastLogin;
                 Users::update(
                     ["clLastLogin" =>
@@ -142,6 +150,10 @@ class UsersConfigurationController extends ConfigControllerBase
             $t = $e->searchEqual($tab);
             if ($t && is_object($t)) {
                 if ($t->clStatus == 1) {
+                    // + | the listed columns do not hold the key of the code: read the account
+                    if ($this->_refusePasswordAlone(Users::select_row(["clLogin" => $log]))) {
+                        return false;
+                    }
                     $t = igk_sys_create_user($t);
                     $this->setGlobalUser($t);
                     $u = igk_app()->session->User;
@@ -158,6 +170,20 @@ class UsersConfigurationController extends ConfigControllerBase
             igk_notifyctrl("login")->addWarningr("warn.connection.db.failed");
         }
         return false;
+    }
+    /**
+     * the password is right: refuse it when the account also needs its authenticator code
+     * @param mixed $user
+     * @return bool true when refused
+     */
+    private function _refusePasswordAlone($user): bool
+    {
+        if (!PasswordSignIn::NeedsCode($user)) {
+            return false;
+        }
+        igk_environment()->set("connect_error", PasswordSignIn::CODE_REQUIRED);
+        $this->app->Session->ErrorString = "[connectfailed] : " . PasswordSignIn::CODE_REQUIRED;
+        return true;
     }
     /**
     * auto generate doc.
@@ -418,6 +444,259 @@ class UsersConfigurationController extends ConfigControllerBase
                 igk_ajx_toast("no group", "igk-danger");
             }
         }
+    }
+    /**
+     * dialog box: edit the authorizations of a user.
+     * a user gets authorizations from its groups only: the dialog edits the groups and shows what they grant.
+     * GET  : render the form in a panel dialog.
+     * POST : apply the differences between the opening state (initial) and the checked groups.
+     */
+    public function user_auths_ajx()
+    {
+        // + | every function of this controller is exposed: the configuration session must be checked here
+        if (!igk_is_conf_connected()) {
+            http_response_code(403);
+            igk_exit();
+        }
+        $id = intval(igk_getr("id"));
+        $user = $id ? Users::select_row([IGK_FD_ID => $id]) : null;
+        if (!$user) {
+            igk_ajx_toast(__("User not found"), "igk-danger");
+            igk_exit();
+        }
+        if (igk_server()->method("POST")) {
+            if (!igk_valid_cref()) {
+                igk_ajx_toast(__("Invalid request"), "igk-danger");
+            } else if ($this->_updateUserGroups($user, self::_IdList(igk_getr("initial")), self::_IdList(igk_getr("groups")))) {
+                igk_ajx_toast(__("Authorizations updated"), "igk-success");
+                igk_ajx_panel_dialog_close();
+            } else {
+                igk_ajx_toast(__("Authorizations not updated"), "igk-danger");
+            }
+            igk_exit();
+        }
+        igk_ajx_panel_dialog(__("User's authorizations"), $this->_userAuthsForm($user));
+        igk_exit();
+    }
+    /**
+     * positive integers of a request value.
+     * @param mixed $v array or comma separated list
+     * @return int[]
+     */
+    private static function _IdList($v): array
+    {
+        $v = is_array($v) ? array_filter($v, 'is_scalar') : explode(",", (string)$v);
+        return array_values(array_unique(array_filter(array_map("intval", $v), function ($i) {
+            return $i > 0;
+        })));
+    }
+    /**
+     * apply the group changes, all or nothing.
+     * groups changed elsewhere since the dialog was opened are left as they are.
+     * @param Users $user
+     * @param int[] $initial groups of the user when the dialog was opened
+     * @param int[] $selected checked groups
+     * @return bool
+     */
+    private function _updateUserGroups($user, array $initial, array $selected): bool
+    {
+        $add = array_diff($selected, $initial);
+        $remove = array_diff($initial, $selected);
+        foreach ($add as $gid) {
+            if (!Groups::select_row([IGK_FD_ID => $gid])) {
+                return false;
+            }
+        }
+        if (!$add && !$remove) {
+            return true;
+        }
+        Usergroups::beginTransaction();
+        try {
+            foreach (["add" => $add, "remove" => $remove] as $op => $ids) {
+                foreach ($ids as $gid) {
+                    $cond = [IGK_FD_USER_ID => $user->clId, IGK_FD_GROUP_ID => $gid];
+                    $exists = (bool)Usergroups::select_row($cond);
+                    if ($exists == ($op == "add")) {
+                        continue;
+                    }
+                    if (!($op == "add" ? Usergroups::insertIfNotExists($cond) : Usergroups::delete($cond))) {
+                        throw new IGKException(sprintf("failed to %s group %s", $op, $gid));
+                    }
+                }
+            }
+            Usergroups::commit();
+            return true;
+        } catch (\Exception $ex) {
+            Usergroups::rollback();
+            igk_ilog($ex->getMessage(), __METHOD__);
+        }
+        return false;
+    }
+    /**
+     * form of the user's authorizations dialog
+     * @param Users $user
+     * @return mixed node
+     */
+    private function _userAuthsForm($user)
+    {
+        $members = [];
+        foreach (Usergroups::select_all([IGK_FD_USER_ID => $user->clId]) ?: [] as $r) {
+            $members[$r->clGroup_Id] = 1;
+        }
+        // + | authorizations of all the groups in one query
+        $auths = [];
+        $rows = Groupauthorizations::prepare()
+            ->join([
+                Authorizations::table() => [
+                    Authorizations::column("clId") . "=" . Groupauthorizations::column("clAuth_Id")
+                ]
+            ])
+            ->columns([
+                Groupauthorizations::column("clGroup_Id") => "gid",
+                Groupauthorizations::column("clGrant") => "allowed",
+                Authorizations::column("clName") => "name",
+            ])
+            ->orderBy([Authorizations::column("clName") . "|Asc"])
+            ->execute();
+        if ($rows) foreach ($rows->to_array() as $r) {
+            $auths[igk_getv($r, "gid")][] = [igk_getv($r, "name"), igk_getv($r, "allowed") == 1];
+        }
+        $sections = [];
+        foreach (Groups::select_all(null, ["OrderBy" => ["clController|Asc", "clName|Asc"]]) ?: [] as $g) {
+            $sections[$g->clController ?: ""][] = $g;
+        }
+        $e = function ($s) {
+            return htmlspecialchars((string)$s, ENT_QUOTES);
+        };
+        $fid = "user-auths-" . $user->clId;
+        $frm = igk_create_node("form");
+        $frm["id"] = $fid;
+        $frm["action"] = $this->getUri("user_auths_ajx");
+        $frm["igk-ajx-form"] = 1;
+        // + | keep the choices when the update fails
+        $frm["igk-ajx-form-no-autoreset"] = 1;
+        $frm->setClass("igk-user-auths");
+        $frm->div()->setClass("ua-user")->Content = $e(UserSearchHelper::Display($user));
+        $frm->p()->setClass("ua-help")->Content = __("A user gets authorizations from its groups. Turn on the groups of this user.");
+        $frm->add("input")->setAttributes([
+            "type" => "text",
+            "role" => "searchbox",
+            "class" => "igk-form-control ua-filter",
+            "autocomplete" => "off",
+            "placeholder" => __("Filter by group, controller or authorization"),
+            "aria-label" => __("Filter by group, controller or authorization"),
+        ]);
+        $list = $frm->div()->setClass("ua-groups");
+        if (!$sections) {
+            $list->p()->Content = __("No group");
+        }
+        foreach ($sections as $controller => $groups) {
+            $sec = $list->div()->setClass("ua-section");
+            $sec->div()->setClass("ua-controller")->Content = $controller === "" ? __("System") : $e($controller);
+            foreach ($groups as $g) {
+                $item = $sec->div()->setClass("ua-group");
+                $label = $item->add("label");
+                $input = $label->add("input")->setAttributes([
+                    "type" => "checkbox",
+                    "role" => "switch",
+                    "name" => "groups[]",
+                    "value" => $g->clId,
+                ]);
+                if (isset($members[$g->clId])) {
+                    $input->setAttribute("checked", "checked");
+                }
+                $label->span()->setClass("ua-name")->Content = $e($g->clName);
+                if (!($items = igk_getv($auths, $g->clId))) {
+                    $item->div()->setClass("ua-none")->Content = __("no authorization");
+                    continue;
+                }
+                $details = $item->add("details");
+                $details->add("summary")->Content = __("{0} authorization(s)", count($items));
+                $ul = $details->ul();
+                foreach ($items as list($name, $allowed)) {
+                    $li = $ul->li();
+                    $li["data-grant"] = $allowed ? "1" : "0";
+                    $li->span()->setClass("ua-auth")->Content = $e($name);
+                    if (!$allowed) {
+                        $li->span()->setClass("ua-denied")->Content = __("denied");
+                    }
+                }
+            }
+        }
+        $res = $frm->add("details")->setClass("ua-result");
+        $sum = $res->add("summary");
+        $sum->span()->Content = __("Resulting authorizations");
+        $sum->span()->setClass("ua-count")->setAttribute("aria-live", "polite")->Content = "";
+        $res->ul();
+        $frm->fields([
+            "id" => ["type" => "hidden", "value" => $user->clId],
+            "initial" => ["type" => "hidden", "value" => implode(",", array_keys($members))],
+        ]);
+        $frm->cref();
+        $frm->actionbar(function ($a) {
+            $a->submit("btn.save", __("Save"));
+        });
+        $frm->add("balafonjs")->Content = self::_UserAuthsScript($fid);
+        return $frm;
+    }
+    /**
+     * script of the user's authorizations dialog: filter and live summary.
+     * same rule as Users::auths(): one group that grants is enough.
+     * @param string $formId
+     * @return string
+     */
+    private static function _UserAuthsScript(string $formId): string
+    {
+        $js_fid = json_encode($formId);
+        $js_none = json_encode(__("no authorization"));
+        return <<<JS
+(function(){
+    const all = document.querySelectorAll('form[id=' + JSON.stringify({$js_fid}) + ']'), frm = all[all.length - 1];
+    if (!frm) return;
+    const filter = frm.querySelector('.ua-filter'), out = frm.querySelector('.ua-result ul'), count = frm.querySelector('.ua-count');
+    function text(tag, cl, v){ const n = document.createElement(tag); if (cl) n.className = cl; n.textContent = v; return n; }
+    function update(){
+        const m = new Map();
+        frm.querySelectorAll('.ua-group').forEach(function(g){
+            if (!g.querySelector('input[role="switch"]').checked) return;
+            const gn = g.querySelector('.ua-name').textContent;
+            g.querySelectorAll('li[data-grant="1"] .ua-auth').forEach(function(a){
+                const k = a.textContent;
+                if (!m.has(k)) m.set(k, []);
+                m.get(k).push(gn);
+            });
+        });
+        count.textContent = '(' + m.size + ')';
+        out.textContent = '';
+        if (!m.size) out.appendChild(text('li', 'ua-none', {$js_none}));
+        Array.from(m.keys()).sort().forEach(function(k){
+            const li = document.createElement('li');
+            li.appendChild(text('span', 'ua-auth', k));
+            li.appendChild(text('span', 'ua-from', m.get(k).join(', ')));
+            out.appendChild(li);
+        });
+    }
+    function apply(){
+        const v = filter.value.trim().toLowerCase();
+        frm.querySelectorAll('.ua-section').forEach(function(s){
+            const ok = s.querySelector('.ua-controller').textContent.toLowerCase().includes(v);
+            let n = 0;
+            s.querySelectorAll('.ua-group').forEach(function(g){
+                const show = ok || Array.from(g.querySelectorAll('.ua-name, .ua-auth')).some(function(i){
+                    return i.textContent.toLowerCase().includes(v);
+                });
+                g.hidden = !show;
+                if (show) n++;
+            });
+            s.hidden = !n;
+        });
+    }
+    frm.addEventListener('change', update);
+    filter.addEventListener('input', apply);
+    filter.addEventListener('keydown', function(e){ if (e.key == 'Enter') e.preventDefault(); });
+    update();
+})();
+JS;
     }
     /**
      * remove user from group
@@ -806,6 +1085,7 @@ class UsersConfigurationController extends ConfigControllerBase
                 $tr->add("th")->addSpace();
                 $tr->add("th")->addSpace();
                 $tr->add("th")->addSpace();
+                $tr->add("th")->addSpace();
             }
             $grpuri = $this->getUri("lstgrp&id=");
             $edit_uri = $this->getUri('u_edit&id=' . $v->clId);
@@ -823,6 +1103,10 @@ class UsersConfigurationController extends ConfigControllerBase
             $tr->addTd()->Content = $v->clClassName;
             HtmlUtils::AddImgLnk($tr->addTd(), igk_js_post_frame($edit_uri), "edit_16x16");
             $tr->addTd()->addAJXA($grpuri . $v->clId)->setClass("igk-svg-btn svg-32")->Content = igk_svg_use("people");
+            $tr->addTd()->addAJXA($this->getUri("user_auths_ajx&id=" . $v->clId))->setClass("igk-svg-btn svg-32")
+                ->setAttribute("title", __("Edit the authorizations"))
+                ->setAttribute("aria-label", __("Edit the authorizations"))
+                ->Content = igk_svg_use("list");
             $tr->addTd()->addAJXA($this->getUri("changePassword&id=" . $v->clId))->setClass("igk-svg-btn svg-32")
                 ->setAttribute("title", __("change password"))
                 ->Content =

@@ -350,6 +350,8 @@ class Database
             $data = $etb ? igk_getv($etb, $n) : null;
             igk_hook(IGK_NOTIFICATION_INITTABLE, [$ctrl, $n, &$data]);
             $columnInfo = $v->columnInfo;
+            // + | selectCount escapes the table name itself: keep the unqualified name
+            $v_table = $n;
             if ($dbname) {
                 $n = sprintf('`%s`.%s', $dbname, $adapter->escape_table_name($n));
             }
@@ -367,8 +369,15 @@ class Database
                 $v->prefix,
                 $extra
             )) {
-                igk_push_env("db_init_schema", sprintf("failed to create  : %s", $n));
-                igk_ilog("failed to create " . $n);
+                if ($adapter->tableExists($n, false)) {
+                    // + | the table was created by a previous init: seed the schema entries only if it is still empty
+                    if ($data && self::_IsEmptyTable($adapter, $v_table)) {
+                        $adapter->pushEntries($n, $data, $columnInfo);
+                    }
+                } else {
+                    igk_push_env("db_init_schema", sprintf("failed to create  : %s", $n));
+                    igk_ilog("failed to create " . $n);
+                }
             } else {
                 if ($v->foreignConstraint) {
                     // + | a table can define many foreign constraints (a single object is kept for compatibility)
@@ -397,6 +406,22 @@ class Database
         igk_hook(IGKEvents::HOOK_DB_POST_GROUP, [
             'ctrl' => $controller
         ]);
+    }
+    /**
+     * check that an existing table has no rows. 
+     * an adapter that can't count (no query result) is never considered as empty.
+     * @param mixed $adapter
+     * @param string $table
+     * @return bool
+     */
+    private static function _IsEmptyTable($adapter, string $table): bool
+    {
+        $result = $adapter->selectCount($table);
+        if (!is_object($result) || !($row = $result->getRowAtIndex(0))) {
+            return false;
+        }
+        $count = igk_getv($row, 'count');
+        return is_numeric($count) && ((int)$count === 0);
     }
     /**
      * only for system an core

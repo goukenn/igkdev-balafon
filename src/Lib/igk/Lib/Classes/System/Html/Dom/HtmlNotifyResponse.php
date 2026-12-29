@@ -134,7 +134,8 @@ class HtmlNotifyResponse extends HtmlNode{
             ])
             ->on('click', 'return ($igk(this.o.parentNode).remove(), !1);')
             ->setContent(__('remove'))
-            ->content = igk_svg_use('drop');
+            // + | not 'drop': an icon module (SF Symbols) gives a water drop under that name
+            ->content = igk_svg_use('close');
             $c[] = $n;
         }
         $tab = [];

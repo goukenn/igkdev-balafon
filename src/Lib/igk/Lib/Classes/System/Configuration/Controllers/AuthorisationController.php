@@ -355,7 +355,7 @@ class AuthorisationController extends ConfigControllerBase{
                     $tr=$table->addTr();
                     $tr->addTd()->addInput("clGroups[]", "checkbox", $v->clId)->setAttribute("checked", isset($groupindex[$v->clId]));
                     $tr->addTd()->Content=$v->clName;
-                    $tr->td()->ajxa($this->getUri("auth_remove_group_ajx&clId=".$id."&clGroupId=".$v->clId))->Content = igk_svg_use("drop"); 
+                    $tr->td()->ajxa($this->getUri("auth_remove_group_ajx&clId=".$id."&clGroupId=".$v->clId))->Content = igk_svg_use("close"); 
                 }
             }
             $div=$frm->div();
@@ -715,7 +715,7 @@ JS;
                         ->setAttribute("data-unbind", $r->clGroup_Id)
                         ->setAttribute("title", __("Remove from the group"))
                         ->setAttribute("aria-label", __("Remove from the group")." ".$r->clName)
-                        ->Content = igk_svg_use("drop");
+                        ->Content = igk_svg_use("close");
                 }
             } else {
                 $card->p()->Content = __("no group in this controller");

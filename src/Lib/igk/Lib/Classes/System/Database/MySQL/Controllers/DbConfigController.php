@@ -323,7 +323,7 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
                                 $tr->addTd()->li()->addA(igk_js_post_frame($this->getUri("db_viewtableentries_ajx&n=" . $s . "&from=" . igk_configs()->db_name)))->Content = $s;
                                 $this->__addEditTable($tr, $s, igk_configs()->db_name);
                                 $tr->td()->li()->ajxa($this->getUri("db_droptable_ajx&n=" . $s . "&from=" . igk_configs()->db_name))
-                                    ->Content = igk_svg_use("drop");
+                                    ->Content = igk_svg_use("close");
                             }
                         }
                     }
@@ -459,7 +459,7 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
                 $li->td()->ajxa(
                     $this->getUri("dropBackup&file=" . $f)
                 )
-                    ->content = igk_svg_use("drop");
+                    ->content = igk_svg_use("close");
                 $v_hasfile = true;
             }
         }
@@ -828,7 +828,7 @@ JS;
             $a->div()->button('btn.cancel')->setValue(__('cancel'))
                 ->setClass("igk-btn igk-form-control")
                 ->on('click', 'igk.winui.controls.panelDialog.close()');
-            $dialog = igk_ajx_panel_dialog(__('Initialize database'), $form, 'drop', function ($dialog) {
+            $dialog = igk_ajx_panel_dialog(__('Initialize database'), $form, 'close', function ($dialog) {
                 $dialog['class'] = 'initdb-dialog google-Roboto dispn fit loc-t loc-l';
             }, false);
             $o->add($dialog);

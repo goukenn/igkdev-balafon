@@ -1652,7 +1652,7 @@ if (!function_exists("igk_html_node_cookiewarning")) {
 		$n["class"] = "igk-cookie-warn";
 		$n["igk-domain-ewarn"] = "local.com.ewarn";
 		$n->Content = __("By using this site, you agree with cookies usage. you can erase or stop them in your navigation parameters." . "<a href=\"" . $warnurl . "\">" . __("For more infos") . "</a>");
-		$n->div()->setClass("close")->addABtn("#")->Content = igk_svg_use("drop");
+		$n->div()->setClass("close")->addABtn("#")->Content = igk_svg_use("close");
 		$n->setCallback(CallableConstants::IS_VISIBLE_METHOD, "return igk_get_global_cookie(\"local.com.warn\", 0)!=0;");
 		return $n;
 	}
@@ -4024,7 +4024,7 @@ if (!function_exists("igk_html_node_paneldialog")) {
 		if ($settings) {
 			if ($svgBtn = igk_getv($settings, "closeBtn")) {
 				if (is_numeric($svgBtn)) {
-					$svgBtn = "drop";
+					$svgBtn = "close";
 				}
 				$tl->addABtn("#")->setClass("close")->Content = igk_svg_use($svgBtn);
 			}

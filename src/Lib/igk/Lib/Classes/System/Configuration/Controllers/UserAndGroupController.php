@@ -131,7 +131,7 @@ class UserAndGroupController extends ConfigControllerBase{
             $tr->td()->ajxa($ctrl->getUri("group_dropgroup_ajx&clId=".$v->clId))
                 ->setClass("igk-svg-btn")
                 ->setAttribute("title", __("Delete the group"))
-                ->Content = igk_svg_use("drop");
+                ->Content = igk_svg_use("close");
         }
         $uri = $ctrl->getUri("group_add_group_ajx");
         $assoc_uri = $ctrl->getUri("group_association_ajx");
@@ -147,7 +147,7 @@ class UserAndGroupController extends ConfigControllerBase{
             // + | bulk action: enabled by the selection (see script below)
             $b = $a->ajxa($drop_uri)->setClass("igk-btn grp-btn danger grp-drop-selected is-disabled")
                 ->setAttribute("aria-disabled", "true");
-            $b->span()->setClass("ico")->Content = igk_svg_use("drop");
+            $b->span()->setClass("ico")->Content = igk_svg_use("close");
             $b->span()->Content = __("Delete selection");
             $b->span()->setClass("grp-count")->Content = "";
         });
@@ -586,7 +586,7 @@ JS;
                 $li->Content = StringUtility::NameDisplay($i->clFirstName, $i->clLastName);
                 $li->span()->ajxa($this->getUri("remove_user_from_group&id=".$id."&uid=".$i->clUser_Id."&gid=".$id))
                     ->setAttribute("title", __("Remove from the group"))
-                    ->Content = igk_svg_use("drop");
+                    ->Content = igk_svg_use("close");
             });
         } else {
             $n->p()->Content = __("no user found in this group");

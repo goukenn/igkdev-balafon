@@ -84,7 +84,7 @@ EOF;
 		$a->addSpan()->setClass("cm-btn more")->Content  = igk_svg_use("morev");
 	}
 	if ($can_drop)
-	$a->addSpan()->setClass("cm-btn drop")->Content  = igk_svg_use("drop");
+	$a->addSpan()->setClass("cm-btn drop")->Content  = igk_svg_use("close");
 	return $c;
 }
 /**

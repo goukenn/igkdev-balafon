@@ -345,6 +345,23 @@ final class R extends IGKObject {
         ], $name);
     }
     /**
+    * first language of the browser that the site supports
+    * @return null|string
+    */
+    public static function GetBrowserLang(): ?string{
+        $supported = [];
+        foreach (self::GetSupportedLangs() as $code){
+            $supported[strtolower($code)] = $code;
+        }
+        foreach (explode(',', igk_server()->HTTP_ACCEPT_LANGUAGE ?? '') as $item){
+            $code = strtolower(substr(trim($item), 0, 2));
+            if (isset($supported[$code])){
+                return $supported[$code];
+            }
+        }
+        return null;
+    }
+    /**
     * prepare support lang
     */
     private static function GetSupportLang(){

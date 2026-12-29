@@ -259,7 +259,7 @@ function igk_ajx_notify_dialog_callback($title, $uri, $callbacks, $method = "POS
  * @param mixed $render
  * @return mixed
  */
-function igk_ajx_panel_dialog(string $title, $content, $closeBtn = 'drop', $callback = null, $render = true)
+function igk_ajx_panel_dialog(string $title, $content, $closeBtn = 'close', $callback = null, $render = true)
 {
     $dv = igk_create_node('div');
     $dv['class'] = 'igk-ajx-panel-dialog-container';
@@ -294,7 +294,7 @@ function igk_ajx_panel_dialog_close()
  * @param ?callable $callback
  * @return mixed
  */
-function igk_ajx_panel_dialog_result($title, $d, $closeBtn = 'drop', ?callable $callback = null)
+function igk_ajx_panel_dialog_result($title, $d, $closeBtn = 'close', ?callable $callback = null)
 {
     ob_start();
     igk_ajx_panel_dialog($title, $d, $closeBtn, $callback);

@@ -128,7 +128,7 @@ final class SessionManagerController extends ConfigControllerBase{
                 if ($cond){
                     $a->nbsp();
                 }else {
-                    $a->ajxabutton($this->getUri("drop&i=".$k))->Content=igk_svg_use("drop");
+                    $a->ajxabutton($this->getUri("drop&i=".$k))->Content=igk_svg_use("close");
                 }
             }, $k, $k==$sess_id);
             $c++;

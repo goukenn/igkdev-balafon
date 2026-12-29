@@ -109,8 +109,8 @@ class IGKUserAgent{
             if($r){
                 preg_match_all($regex, $r, $tab);
                 $deflang=$tab["name"][0];
-            }
-            $deflang=IGK_DEFAULT_LANG;
+            } else 
+                $deflang=IGK_DEFAULT_LANG;
         }
         return $deflang;
     }

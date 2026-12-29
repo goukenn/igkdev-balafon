@@ -66,3 +66,5 @@ $l["The download from GitHub failed."] = "De download van GitHub is mislukt.";
 $l["The folder of the archive does not match the name of the module: {0}"] = "De map in het archief komt niet overeen met de naam van de module: {0}";
 $l["The archive does not hold these installed modules: {0}. Uninstall them first."] = "Het archief bevat deze geïnstalleerde modules niet: {0}. Verwijder die eerst.";
 $l["Included modules: {0}"] = "Inbegrepen modules: {0}";
+$l["This account signs in with its authenticator code: sign in from a page which asks for it."] = "Dit account meldt zich aan met zijn verificatiecode: meld u aan via een pagina die erom vraagt.";
+$l["Wrong login or password."] = "Verkeerde gebruikersnaam of verkeerd wachtwoord.";

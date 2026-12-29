@@ -1147,7 +1147,7 @@ EOF;
             // + | --------------------------------------------------------------------
             // + | term of use an privacy
             // + |
-            $root->footer()->setClass("footer alignc posab loc-l loc_b loc-r text-d-small")->addIGKCopyright();
+            $root->footer()->setClass("footer alignc posab loc-l loc-b loc-r text-d-small")->addIGKCopyright();
             if (igk_configs()->webauthn_required) {
                 // + | inject web-authentication connection - 
                 $js_loader = $this->_getInlineJSLoade();
@@ -1201,7 +1201,7 @@ EOF;
                 $cdiv->div()->addInput("btn_connect", "submit", __("btn.connect"))->setClass("-clsubmit fitw igk-btn igk-btn-connect");
                 $cdiv = $frm->container()->setClass("igk-smaller");
                 $cdiv->addA(igk_io_baseuri())->Content = "goto index";
-                $frm->div()->setClass("dispb posfix fitw no-overflow loc-l loc_b")->setAttribute("style", "font-size:0.8em; position:fixed; height:48px;")->div()->Content = "{$igk_framename} - ( " . IGK_PLATEFORM_NAME . " ) - {$igk_version}<br />Configuration";
+                $frm->div()->setClass("dispb posfix fitw no-overflow loc-l loc-b")->setAttribute("style", "font-size:0.8em; position:fixed; height:48px;")->div()->Content = "{$igk_framename} - ( " . IGK_PLATEFORM_NAME . " ) - {$igk_version}<br />Configuration";
             });
         } else {
             $lang = function ($n) {

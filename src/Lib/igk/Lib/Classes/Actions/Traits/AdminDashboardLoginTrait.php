@@ -4,7 +4,9 @@
 // @date: 20230617 13:50:29
 namespace IGK\Actions\Traits;
 use IGK\System\Http\Request;
+use IGK\System\Security\PasswordSignIn;
 use IGKException;
+use function igk_resources_gets as __;
 
 /**
 * auto generate doc.
@@ -38,11 +40,14 @@ trait AdminDashboardLoginTrait{
                 if ($ctrl->login($data->login, $data->password, false)){ 
                     $ctrl->setEnvParam('dashboard:login', 1);
                     return true;
+                }else if (PasswordSignIn::CodeRequired()){
+                    $this->notify_danger(__('This account signs in with its authenticator code: sign in from a page which asks for it.'), $notkey);
                 }else{
-                    $this->notify_danger('login or password not valid. if you thing is an error please contact administrator.', $notkey);
+                    $this->notify_danger(__('Wrong login or password.'), $notkey);
                 }
             } else if ($errors){
-                $this->notify_danger($errors, $notkey); 
+                // the details of the validation are not readable, and would describe the expected password
+                $this->notify_danger(__('Wrong login or password.'), $notkey);
             }
         }
         return false;

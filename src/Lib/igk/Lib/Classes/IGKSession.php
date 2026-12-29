@@ -355,7 +355,7 @@ final class IGKSession extends IGKObject implements IParamHostService {
     */
     public function getLang(){
 		$g = igk_app()->getSettings()->{self::SESS_LANG_KEY};
-        return $g ??  R::GetDefaultLang();
+        return $g ?? R::GetBrowserLang() ?? R::GetDefaultLang();
     }
     /**
     * auto generate doc.
