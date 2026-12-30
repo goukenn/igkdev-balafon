@@ -21,6 +21,7 @@ use IGK\System\Database\SchemaMigrationInfo;
 use IGK\System\EntryClassResolution;
 use IGK\System\Exceptions\ArgumentTypeNotValidException;
 use IGK\System\Exceptions\NotImplementException;
+use IGK\System\IO\FileWriter;
 use IGKEvents;
 use IGKException;
 use IGKModuleListMigration;
@@ -337,6 +338,81 @@ class DBCaches
         $this->_initDbCache($force);
     }
     /**
+     * load table info from the cache file
+     * @param BaseController $sysctrl
+     * @return bool true if loaded
+     */
+    private function _loadCacheFile(BaseController $sysctrl): bool
+    {
+        clearstatcache();
+        if (is_file($file = self::GetCacheFile())) {
+            $data = unserialize(file_get_contents($file));
+            if ($data !== false) {
+                $ad_name = $sysctrl->getDataAdapterName();
+                $trdata = igk_getv($data->{'0'}, $ad_name);
+                $rdata = [];
+                if ($trdata) {
+                    foreach ($trdata as $ctrl => $v) {
+
+                        if (!($gctrl = igk_getctrl($ctrl, false))) {
+                            continue;
+                        }
+                        foreach ($v as  $d) {
+                            // + | --------------------------------------------------------------------
+                            // + | load DB cache info
+                            // + |  
+                            $v_tbname = $d->tableName;
+                            if (!isset($v_tbname)) {
+                                igk_dev_wln_e(
+                                    __FILE__ . ":" . __LINE__,
+                                    $file,
+                                    'missing definition on <pre>',
+                                    json_encode($d, JSON_PRETTY_PRINT),
+                                    '</pre>'
+                                );
+                            } else {
+                                $rdata[$v_tbname] = SchemaMigrationInfo::CreateFromCacheInfo($d, $gctrl);
+                            }
+                        }
+                    }
+                } else {
+                    igk_dev_wln_e(
+                        __FILE__ . ":" . __LINE__,
+                        "cache missing configuration",
+                        $trdata
+                    );
+                }
+                $this->m_tableInfo = $rdata;
+                $this->m_db_defs =  $trdata;
+                $this->m_init_cache = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+    /**
+     * wait for the right to build the cache. the lock is released when the returned handle is closed.
+     * the lock file is out of the cache folder because clearing the cache must not remove it
+     * @param int $timeout seconds to wait before building without the lock
+     * @return resource|null
+     */
+    private static function _AcquireBuildLock(int $timeout = 60)
+    {
+        $file = sys_get_temp_dir() . '/blf-dbcache-' . md5(self::GetCacheFile()) . '.lock';
+        if (!($h = @fopen($file, 'c'))) {
+            return null;
+        }
+        $end = time() + $timeout;
+        while (!flock($h, LOCK_EX | LOCK_NB)) {
+            if (time() >= $end) {
+                fclose($h);
+                return null;
+            }
+            usleep(100000);
+        }
+        return $h;
+    }
+    /**
      * initialize schema cache
      * @param bool $force 
      * @return void 
@@ -355,48 +431,13 @@ class DBCaches
         // + |
         $sysctrl = SysDbController::ctrl();
         if (!$this->isCacheInitilized()) {
-            if (is_file($file = self::GetCacheFile())) {
-                $data = unserialize(file_get_contents($file));
-                if ($data !== false) {
-                    $ad_name = $sysctrl->getDataAdapterName();
-                    $trdata = igk_getv($data->{'0'}, $ad_name);
-                    $rdata = [];
-                    if ($trdata) {
-                        foreach ($trdata as $ctrl => $v) {
-
-                            if (!($gctrl = igk_getctrl($ctrl, false))) {
-                                continue;
-                            }
-                            foreach ($v as  $d) {
-                                // + | --------------------------------------------------------------------
-                                // + | load DB cache info
-                                // + |  
-                                $v_tbname = $d->tableName;
-                                if (!isset($v_tbname)) {
-                                    igk_dev_wln_e(
-                                        __FILE__ . ":" . __LINE__,
-                                        $file,
-                                        'missing definition on <pre>',
-                                        json_encode($d, JSON_PRETTY_PRINT),
-                                        '</pre>'
-                                    );
-                                } else {
-                                    $rdata[$v_tbname] = SchemaMigrationInfo::CreateFromCacheInfo($d, $gctrl);
-                                }
-                            }
-                        }
-                    } else {
-                        igk_dev_wln_e(
-                            __FILE__ . ":" . __LINE__,
-                            "cache missing configuration",
-                            $trdata
-                        );
-                    }
-                    $this->m_tableInfo = $rdata;
-                    $this->m_db_defs =  $trdata;
-                    $this->m_init_cache = 1;
-                    return;
-                }
+            if ($this->_loadCacheFile($sysctrl)) {
+                return;
+            }
+            // + | only one request builds the cache, the others wait and read the result
+            $lock = self::_AcquireBuildLock();
+            if (!$force && $this->_loadCacheFile($sysctrl)) {
+                return;
             }
         }
         $this->m_init_cache = 1;
@@ -431,6 +472,9 @@ class DBCaches
         // + | load to speed loading
         // + |
         self::CacheData($this->m_tableInfo);
+        if (!empty($lock)) {
+            fclose($lock);
+        }
         $this->m_initializing = false;
         $this->m_db_init_request = false;
         igk_environment()->NO_PROJECT_AUTOLOAD = null;
@@ -600,7 +644,7 @@ class DBCaches
             ]
         )));
         $cache_file = self::GetCacheFile();
-        igk_io_w2file($cache_file, $src);
+        FileWriter::SaveAtomic($cache_file, $src);
         // unlink($cache_file);
     }
     /**

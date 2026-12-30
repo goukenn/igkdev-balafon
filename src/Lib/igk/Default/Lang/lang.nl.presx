@@ -68,3 +68,4 @@ $l["The archive does not hold these installed modules: {0}. Uninstall them first
 $l["Included modules: {0}"] = "Inbegrepen modules: {0}";
 $l["This account signs in with its authenticator code: sign in from a page which asks for it."] = "Dit account meldt zich aan met zijn verificatiecode: meld u aan via een pagina die erom vraagt.";
 $l["Wrong login or password."] = "Verkeerde gebruikersnaam of verkeerd wachtwoord.";
+$l["Size (bytes)"] = "Grootte (bytes)";

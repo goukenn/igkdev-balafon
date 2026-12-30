@@ -291,7 +291,12 @@ function igk_init_module(string $path, ?callable $init = null, $initialize = tru
     }
     $path = substr($dir, strlen($v_mod_dir) + 1);
     // + | require to protect to case sensitive path
-    $ob = new \IGK\Controllers\ApplicationModuleController($dir, $path);
+    // + | reuse the instance created by igk_get_module: the definition is evaluated only once
+    $v_new = !($ob = $v_init->getInstance($path));
+    if ($v_new) {
+        $ob = new \IGK\Controllers\ApplicationModuleController($dir, $path);
+        $v_init->keepInstance($path, $ob);
+    }
     if ($initialize) {
         $dc = igk_ctrl_current_doc();
         if (!$init && (method_exists($ob, $v_meth) || $ob->supportMethod($v_meth)) && $dc) {
@@ -301,7 +306,9 @@ function igk_init_module(string $path, ?callable $init = null, $initialize = tru
         }
         $v_init->register($path, $ob);
     }
-    igk_hook(IGKEvents::HOOK_MODULE_DID_INIT_MODULE, ['module' => $ob]);
+    if ($v_new) {
+        igk_hook(IGKEvents::HOOK_MODULE_DID_INIT_MODULE, ['module' => $ob]);
+    }
     return $ob;
 }
 /**

@@ -27,6 +27,11 @@ class ModuleInitializer
      */
     protected $m_modules = [];
     /**
+     * Property: created instances, not cleared by reset.
+     * @var array
+     */
+    protected $m_instances = [];
+    /**
      * Resets.
      */
     public function reset()
@@ -49,6 +54,24 @@ class ModuleInitializer
     public function register($path, $module)
     {
         $this->m_modules[$this->_get_key($path)] = $module;
+    }
+    /**
+     * get a created module instance, initialized or not
+     * @param string $path
+     */
+    public function getInstance(string $path)
+    {
+        return igk_getv($this->m_instances, $this->_get_key($path));
+    }
+    /**
+     * keep the created module instance. a module definition is evaluated once, 
+     * so the instance that received it must be reused.
+     * @param string $path
+     * @param mixed $module
+     */
+    public function keepInstance(string $path, $module)
+    {
+        $this->m_instances[$this->_get_key($path)] = $module;
     }
     /**
      * Get key.

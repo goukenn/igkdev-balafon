@@ -62,6 +62,25 @@ class FileWriter
         return true;
     }
     /**
+     * save a file by replacing it in one step, so that a concurrent request never reads a partial content.
+     * use it for generated files (caches), not for a file that is itself a mount point or a link
+     * @param string $filename
+     * @param string $content
+     * @return bool
+     */
+    public static function SaveAtomic(string $filename, string $content): bool
+    {
+        $tmp = $filename . '.' . uniqid((string)getmypid(), true) . '.tmp';
+        if (!self::Save($tmp, $content)) {
+            return false;
+        }
+        if (!@rename($tmp, $filename)) {
+            @unlink($tmp);
+            return (bool)self::Save($filename, $content);
+        }
+        return true;
+    }
+    /**
     * create directory
     * @param string $dirname
     * @param mixed $mode

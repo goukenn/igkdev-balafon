@@ -304,6 +304,8 @@ class SchemaMigration
     */
     protected function _loadTableDataDefinition(XmlNode $data_definition)
     {
+        // + | php does not remember a failed autoload: keep the result per class, a schema has thousands of nodes
+        static $sm_loaders = [];
         $children = $data_definition->getChilds()->to_array();
         $def = [];
 
@@ -312,7 +314,10 @@ class SchemaMigration
             if ($n = $q->tagName) {
                 $n = ucfirst($n);
                 $cl = sprintf('%s\\SchemaDefinitionLoaders\\%s', __NAMESPACE__, $n);
-                if (class_exists($cl, true)) {
+                if (!isset($sm_loaders[$cl])) {
+                    $sm_loaders[$cl] = class_exists($cl, true);
+                }
+                if ($sm_loaders[$cl]) {
                     $loader = new $cl();
                     $loader->load($q, $def);
                 } else {

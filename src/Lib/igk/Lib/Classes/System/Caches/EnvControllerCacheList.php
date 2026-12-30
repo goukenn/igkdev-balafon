@@ -4,6 +4,7 @@
 // @date: 20221031 10:22:32
 // @desc: environment controller cache list
 namespace IGK\System\Caches;
+use IGK\System\IO\FileWriter;
 use IGKEvents;
 use ReflectionClass;
 // + | --------------------------------------------------------------------
@@ -59,9 +60,16 @@ class EnvControllerCacheList{
                 })); 
                 self::$sm_changed = true;           
             }
+            // + | the session library is not loaded by the command line: a list built 
+            // + | there misses the session controller. restore it first in the list.
+            $v_session = \IGK\Controllers\SessionController::class;
+            if (class_exists($v_session, false) && !in_array($v_session, $tab)){
+                array_unshift($tab, $v_session);
+                self::$sm_changed = true;
+            }
             igk_reg_hook(IGKEvents::HOOK_APP_SHUTDOWN, function(){
                 if (self::$sm_changed){
-                     igk_io_w2file(self::GetCacheFile(), serialize(self::$sm_cachelist));
+                     FileWriter::SaveAtomic(self::GetCacheFile(), serialize(self::$sm_cachelist));
                      self::$sm_changed = false;
                 }
             });

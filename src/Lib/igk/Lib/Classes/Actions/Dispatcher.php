@@ -285,9 +285,9 @@ class Dispatcher implements IActionProcessor, IActionDispatcher
         $v_injector = InjectorProvider::getInstance();
         $i = 0;
         $services = null;
-        if ($v_host) {
+        if ($v_host && self::_HasTypedParameter($parameters)) {
             // + | --------------------------------------------------------------------
-            // + | resolving services for injection
+            // + | resolving services for injection - only typed parameters use them
             // + |            
             self::LoadInjectableAndServices($services, $v_host);
         }
@@ -577,6 +577,20 @@ class Dispatcher implements IActionProcessor, IActionDispatcher
             return $m(...$args);
         }
         return $m;
+    }
+    /**
+     * check that at least one parameter has a type
+     * @param \ReflectionParameter[] $parameters
+     * @return bool
+     */
+    private static function _HasTypedParameter($parameters): bool
+    {
+        foreach ($parameters as $p) {
+            if ($p->hasType()) {
+                return true;
+            }
+        }
+        return false;
     }
     /**
      * loading injectable 

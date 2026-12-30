@@ -119,7 +119,9 @@ class SysUtils{
      * @throws IGKException 
      */
     public static function GetProjectEntryNamespace(string $dir){
-        $path = igk_io_collapse_path($dir);
+        static $sm_paths = [];
+        // + | collapse path resolves real paths on disk: do it once per directory
+        $path = $sm_paths[$dir] ?? ($sm_paths[$dir] = igk_io_collapse_path($dir));
         $path = igk_str_ns(str_replace("%project%/", "", $path));
         return sprintf("%s\\%s", defined('IGK_PROJECT_DEFAULT_NS') ? 
             constant('IGK_PROJECT_DEFAULT_NS'): 

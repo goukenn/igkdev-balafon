@@ -6,6 +6,7 @@ namespace IGK\System\IO\Cache;
 
 use Exception;
 use IGK\System\IO\FileSystem;
+use IGK\System\IO\FileWriter;
 use IGK\System\IO\StringBuilder;
 use IGKEvents;
 
@@ -34,6 +35,16 @@ class FS
      */
     private $m_auto_cache;
     /**
+     * cache directory prefix: its files are never listed, they can be removed at any time
+     * @var string
+     */
+    private $m_cache_dir = '';
+    /**
+     * the list was loaded from the cache file
+     * @var bool
+     */
+    private $m_loaded = false;
+    /**
      * get cache file path
      * @return string 
      */
@@ -49,6 +60,9 @@ class FS
      */
     public function fileExists(string $file, bool $autocheck = false)
     {
+        if ($this->m_cache_dir && (strpos($file, $this->m_cache_dir) === 0)) {
+            return file_exists($file);
+        }
         $l = isset($this->m_caches[$file]);
         if (!$l && ($autocheck || $this->m_auto_cache)) {
             if ($l = file_exists($file)) {
@@ -84,8 +98,12 @@ class FS
      */
     private function _loadCache()
     {
-        $c = @include self::CacheFile();        
-        $this->m_caches = is_array($c)? $c: [];
+        $file = self::CacheFile();
+        $this->m_cache_dir = rtrim(igk_io_cachedir(), '/\\') . '/';
+        // + | check the file first: opcache still serves a removed file for few seconds
+        $c = is_file($file) ? @include $file : false;
+        $this->m_loaded = is_array($c);
+        $this->m_caches = $this->m_loaded ? $c : [];
         if ($c === false) {
             $this->m_auto_cache = true;
             $this->_registerStoreCache();
@@ -115,13 +133,21 @@ class FS
      */
     public function storeCache()
     {
+        if ($this->m_loaded) {
+            // + | the cache was cleared during this request: do not restore the old list
+            clearstatcache(true, self::CacheFile());
+            if (!is_file(self::CacheFile())) {
+                return;
+            }
+        }
         $sb = new StringBuilder;
         $ch = '';
         foreach ($this->m_caches as $k => $v) {
             $sb->appendLine($ch . '"' . $k . '"=>"' . $v . '"');
             $ch = ',';
         }
-        igk_io_w2file(self::CacheFile(), igk_cache_array_content($sb . ''));
+        // + | this file is included by every request: never expose a partial content
+        FileWriter::SaveAtomic(self::CacheFile(), igk_cache_array_content($sb . ''));
     }
 
     /**

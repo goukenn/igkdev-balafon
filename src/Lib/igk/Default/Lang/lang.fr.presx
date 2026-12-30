@@ -1818,3 +1818,4 @@ $l["Resulting authorizations"] = "Autorisations obtenues";
 $l["Save"] = "Enregistrer";
 $l["This account signs in with its authenticator code: sign in from a page which asks for it."] = "Ce compte se connecte avec son code d’authentification : connectez-vous depuis une page qui le demande.";
 $l["Wrong login or password."] = "Identifiant ou mot de passe incorrect.";
+$l["Size (bytes)"] = "Taille (octets)";

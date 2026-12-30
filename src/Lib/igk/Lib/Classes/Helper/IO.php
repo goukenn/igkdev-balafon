@@ -724,6 +724,9 @@ class IO
                 if ($r == "." || ($r == ".."))
                     continue;
                 $f = $dir . DIRECTORY_SEPARATOR . $r;
+                // + | the name is cheaper to check than the file type
+                if (!$recursive && !empty($match) && is_string($match) && !preg_match($match, $f))
+                    continue;
                 if (is_dir($f)) {
                     $call($f);
                 }

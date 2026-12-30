@@ -195,7 +195,8 @@ class ApplicationLoader
                     $this->sorted = false;
                 }
                 foreach ($this->callables as $c) {
-                    if (!is_dir($c["classdir"]) || (!empty($ns = $c["namespace"]) && (strpos($n, ltrim($ns . "\\", "\\")) !== 0))) {
+                    // + | check the namespace first: is_dir is slow on a mounted file system
+                    if ((!empty($ns = $c["namespace"]) && (strpos($n, ltrim($ns . "\\", "\\")) !== 0)) || !is_dir($c["classdir"])) {
                         continue;
                     }
                     $fc = $c["callable"];

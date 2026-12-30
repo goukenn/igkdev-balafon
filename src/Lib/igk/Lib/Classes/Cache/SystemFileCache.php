@@ -2,6 +2,7 @@
 namespace IGK\Cache;
 use Exception;
 use IGK\Cache\CommonCache;
+use IGK\System\IO\FileWriter;
 use Phar;
 use function igk_resources_gets as __;
 
@@ -78,7 +79,7 @@ class SystemFileCache extends CommonCache
                 "}"
             ]) : "", "{$restore}",]);
         igk_invalidate_opcache($f);
-        igk_io_w2file($f, $out);
+        FileWriter::SaveAtomic($f, $out);
         igk_io_w2file(dirname($f) . "/.lib.version.cache", IGK_VERSION);
         self::Init_CachedHook();
     }

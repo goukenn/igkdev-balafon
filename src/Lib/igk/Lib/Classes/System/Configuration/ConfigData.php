@@ -390,8 +390,8 @@ class ConfigData implements ISysConfigurationData
     public function getAllSettingKeys()
     {
         $fc_file = Path::Combine(igk_io_cachedir(), '.config-setting-properties.php');
-        if (igk_io_file_exists($fc_file, true)) {
-            $tb = include $fc_file;
+        // + | rebuild the file when it is missing or not readable
+        if (is_file($fc_file) && is_array($tb = @include $fc_file)) {
             array_map(function ($t, $k) {
                 $this->{$k} = $t;
             }, $tb, array_keys($tb));

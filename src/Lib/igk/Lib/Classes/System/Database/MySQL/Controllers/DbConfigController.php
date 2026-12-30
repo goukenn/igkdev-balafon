@@ -445,6 +445,7 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
                     $li = $v_table->tr();
                     HtmlUtils::AddToggleAllCheckboxTh($li);
                     $li->th()->Content = __(IGK_FD_NAME);
+                    $li->th()->setStyle("text-align: right")->Content = __("Size");
                     $li->th()->Content = IGK_HTML_SPACE;
                     $li->th()->Content = IGK_HTML_SPACE;
                 }
@@ -452,6 +453,7 @@ final class DbConfigController extends ConfigControllerBase implements IDatabase
                 $li = $v_table->tr();
                 $li->td()->addInput(IGK_STR_EMPTY, "checkbox");
                 $li->td()->add("a", array("href" => $this->getUri("downloadbackupfile&file=" . $f)))->Content = $f;
+                $li->td()->setStyle("text-align: right; white-space: nowrap")->Content = IO::GetFileSize((int)@filesize($file));
                 $td = $li->td();
                 $is_dump = substr($f, -strlen(MySQLDumpHelper::EXTENSION)) === MySQLDumpHelper::EXTENSION;
                 $td->ajxa($this->getUri(($is_dump ? "mysqlRestoreDb" : "db_dbRestore") . "&file=" . $f))

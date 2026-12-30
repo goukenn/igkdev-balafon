@@ -10,6 +10,7 @@ use IGK\Controllers\ApplicationModuleController;
 use IGK\System\Configuration\ModuleConfiguration;
 use IGK\System\Controllers\ApplicationModules;
 use IGK\System\Exceptions\EnvironmentArrayException;
+use IGK\System\IO\FileWriter;
 use IGK\System\Modules\Helpers\Utility;
 use IGK\System\Regex\Replacement;
 use IGKException;
@@ -178,7 +179,24 @@ class ModuleManager
         $d = ApplicationModules::GetCacheFile();
         $modir = igk_get_module_dir();
         $ln = strlen($modir) + 1;
-        $modules = igk_io_getfiles($modir, Replacement::RegexExpressionFromString("/" . ApplicationModuleController::CONF_MODULE . "$"));
+        // + | folders that never contain a module. values must stay 1: IO::GetFiles compares them loosely
+        $exclude_dir = array_fill_keys([
+            '@--ignore_hidden--',
+            IGK_NODE_MODULE_FOLDER,
+            'vendor',
+            IGK_LIB_FOLDER,
+            IGK_DATA_FOLDER,
+            IGK_VIEW_FOLDER,
+            IGK_STYLE_FOLDER,
+            IGK_SCRIPT_FOLDER,
+            'assets'
+        ], 1);
+        $modules = igk_io_getfiles(
+            $modir,
+            Replacement::RegexExpressionFromString("/" . ApplicationModuleController::CONF_MODULE . "$"),
+            true,
+            $exclude_dir
+        );
         $tlist = [];
         if ($modules) {
             foreach ($modules as $f) {
@@ -194,7 +212,7 @@ class ModuleManager
         }
         ksort($tlist);
         if (!defined('IGK_NO_LIB_CACHE')) {
-            igk_io_w2file($d, json_encode($tlist, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            FileWriter::SaveAtomic($d, json_encode($tlist, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         }
         return $tlist;
     }
